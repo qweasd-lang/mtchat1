@@ -765,7 +765,7 @@ setVH();
 
 /* ========== 状态 ========== */
 const STORAGE_KEY = 'mt_chats_v1';
-var APP_VERSION = '5.0.0';
+var APP_VERSION = '5.0.1';
 const NETDISK_URL = 'https://share.feijipan.com/s/zdz0XoHi';
 let _updUrl = '';
 const UPDATE_SOURCES = ['https://raw.githubusercontent.com/qweasd-lang/mtchat1/main/version.json','https://cdn.jsdelivr.net/gh/qweasd-lang/mtchat1@main/version.json'];
@@ -1913,7 +1913,7 @@ function launchApp(a, quiet){
   var ok=false, r;
   try{ if(window.webcat && typeof webcat.openApp==='function'){ r = webcat.openApp(a.p); ok = !(r===false || r===0 || String(r)==='false'); } }catch(e){ ok=false; }
   if(!ok){ try{ r = webcat.openApp(a.n); ok = !(r===false || r===0 || String(r)==='false'); }catch(e){ ok=false; } }
-  if(!ok){ try{ window.location.href = 'market://details?id=' + a.p; ok=true; }catch(e){} }
+  /* 不再用 market:// 跳转，避免页面地址被改写、下次启动自动跳走 */
   if(!quiet) toast(ok ? ('正在打开 ' + a.n) : (a.n + ' 可能未安装'), 1600);
   return ok;
 }
@@ -1959,7 +1959,6 @@ function renderAppGrid(kw){
 function openLink(url){
   try{ var w = window.open(url, '_blank'); if(w) return; }catch(e){}
   try{ if(window.webcat && typeof webcat.openApp==='function'){ webcat.openApp(url); return; } }catch(e){}
-  try{ location.href = url; return; }catch(e){}
   try{ copyText(url); toast('链接已复制', 1800); }catch(e){}
 }
 function appendRich(bubble, text){
