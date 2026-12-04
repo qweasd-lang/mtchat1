@@ -632,6 +632,7 @@ body{
   <div class="mbox">
     <h3><span class="g">📱</span>打开应用</h3>
     <div class="set-desc" style="margin:-6px 0 8px">点击图标启动对应 App（无需安装的会自动提示）</div>
+    <input id="appSearch" class="mp-search" placeholder="搜索应用名…" autocomplete="off" oninput="try{renderAppGrid(this.value)}catch(e){}">
     <div class="appgrid" id="appGrid"></div>
     <div class="row"><button class="btn ghost" onclick="closeApps()">关闭</button></div>
   </div>
@@ -764,7 +765,7 @@ setVH();
 
 /* ========== 状态 ========== */
 const STORAGE_KEY = 'mt_chats_v1';
-var APP_VERSION = '4.9.0';
+var APP_VERSION = '5.0.0';
 const NETDISK_URL = 'https://share.feijipan.com/s/zdz0XoHi';
 let _updUrl = '';
 const UPDATE_SOURCES = ['https://raw.githubusercontent.com/qweasd-lang/mtchat1/main/version.json','https://cdn.jsdelivr.net/gh/qweasd-lang/mtchat1@main/version.json'];
@@ -1709,6 +1710,16 @@ async function send(){
   inflight[convId]=(inflight[convId]||0)+1;
   refreshSendBtn();
   if(curId===convId) renderMain();
+  try{
+    var _cmdReply = handleAppCommand(content);
+    if(_cmdReply){
+      c.msgs.push({role:'assistant',content:_cmdReply,ts:Date.now()});
+      inflight[convId]=Math.max(0,(inflight[convId]||1)-1);
+      saveChats(); renderConvs(); refreshSendBtn();
+      if(curId===convId) renderMain();
+      return;
+    }
+  }catch(e){ }
   try{ window.spawnSendParticles&&window.spawnSendParticles(); }catch(e){}
   try{
     const r=await callAI(buildAiMessages(c));
@@ -1795,44 +1806,155 @@ function autoGrow(ta){ ta.style.height='auto'; ta.style.height=Math.min(ta.scrol
 
 function onFile(file){ if(!file) return; toast('文件功能已移除'); }
 /* ========== 打开第三方 App / 外部链接 ========== */
-const APPS = [
-  {n:'抖音',    p:'com.ss.android.ugc.aweme',      e:'🎵'},
-  {n:'微信',    p:'com.tencent.mm',                e:'💬'},
-  {n:'QQ',      p:'com.tencent.mobileqq',          e:'🐧'},
-  {n:'支付宝',  p:'com.eg.android.AlipayGphone',   e:'💰'},
-  {n:'淘宝',    p:'com.taobao.taobao',             e:'🛒'},
-  {n:'哔哩哔哩',p:'tv.danmaku.bili',               e:'📺'},
-  {n:'高德地图',p:'com.autonavi.minimap',          e:'🗺️'},
-  {n:'微博',    p:'com.sina.weibo',                e:'🌐'},
-  {n:'快手',    p:'com.smile.gifmaker',            e:'🎬'},
-  {n:'知乎',    p:'com.zhihu.android',             e:'❓'},
-  {n:'QQ邮箱',  p:'com.tencent.androidqqmail',     e:'📧'},
-  {n:'百度网盘',p:'com.baidu.netdisk',             e:'☁️'},
-  {n:'相册',    p:'com.miui.gallery',              e:'🖼️'},
-  {n:'计算器',  p:'com.miui.calculator',           e:'🧮'},
-  {n:'设置',    p:'com.android.settings',          e:'⚙️'},
-  {n:'MT管理器',p:'bin.mt.plus',                   e:'🛠️'}
+var APP_ICONS = {
+  'com.ss.android.ugc.aweme':'🎵', 'com.tencent.mm':'💬', 'com.tencent.mobileqq':'🐧',
+  'com.eg.android.AlipayGphone':'💰', 'com.taobao.taobao':'🛒', 'tv.danmaku.bili':'📺',
+  'com.autonavi.minimap':'🗺️', 'com.sina.weibo':'🌐', 'com.smile.gifmaker':'🎬',
+  'com.kuaishou.nebula':'🎬', 'com.zhihu.android':'❓', 'com.tencent.androidqqmail':'📧',
+  'com.baidu.netdisk':'☁️', 'com.miui.gallery':'🖼️', 'com.miui.calculator':'🧮',
+  'com.android.settings':'⚙️', 'bin.mt.plus':'🛠️', 'org.telegram.messenger':'✈️',
+  'com.microsoft.emmx':'🌏', 'com.xunlei.downloadprovider':'⬇️'
+};
+var APPS = [
+  {n:"MT聊天助手", p:"MT.LTZS.com"},
+  {n:"MT管理器", p:"bin.mt.plus"},
+  {n:"小米文档阅读器（WPS定制）", p:"cn.wps.moffice_eng.xiaomi.lite"},
+  {n:"日历", p:"com.android.calendar"},
+  {n:"时钟", p:"com.android.deskclock"},
+  {n:"电子邮件", p:"com.android.email"},
+  {n:"下载管理", p:"com.android.providers.downloads.ui"},
+  {n:"录音机", p:"com.android.soundrecorder"},
+  {n:"高德地图", p:"com.autonavi.minimap"},
+  {n:"作业帮", p:"com.baidu.homework"},
+  {n:"百度输入法小米版", p:"com.baidu.input_mi"},
+  {n:"百度网盘", p:"com.baidu.netdisk"},
+  {n:"番茄免费小说", p:"com.dragon.read"},
+  {n:"万能遥控", p:"com.duokan.phone.remotecontroller"},
+  {n:"多看", p:"com.duokan.reader"},
+  {n:"支付宝", p:"com.eg.android.AlipayGphone"},
+  {n:"相册", p:"com.google.android.apps.photos"},
+  {n:"Google Play 游戏", p:"com.google.android.play.games"},
+  {n:"讯飞输入法小米版", p:"com.iflytek.inputmethod.miui"},
+  {n:"语音替换助手", p:"com.kszdyyy.bykb"},
+  {n:"快手极速版", p:"com.kuaishou.nebula"},
+  {n:"4399游戏盒", p:"com.m4399.gamecenter"},
+  {n:"小米画报", p:"com.mfashiongallery.emag"},
+  {n:"123云盘", p:"com.mfcloudcalculate.networkdisk"},
+  {n:"小米运动健康", p:"com.mi.health"},
+  {n:"Edge", p:"com.microsoft.emmx"},
+  {n:"钱包", p:"com.mipay.wallet"},
+  {n:"计算器", p:"com.miui.calculator"},
+  {n:"垃圾清理", p:"com.miui.cleanmaster"},
+  {n:"指南针", p:"com.miui.compass"},
+  {n:"蜻蜓FM", p:"com.miui.fm"},
+  {n:"相册", p:"com.miui.gallery"},
+  {n:"小米换机", p:"com.miui.huanji"},
+  {n:"小米相册-编辑", p:"com.miui.mediaeditor"},
+  {n:"内容中心", p:"com.miui.newhome"},
+  {n:"小米云盘", p:"com.miui.newmidrive"},
+  {n:"笔记", p:"com.miui.notes"},
+  {n:"音乐", p:"com.miui.player"},
+  {n:"屏幕录制", p:"com.miui.screenrecorder"},
+  {n:"小米视频", p:"com.miui.video"},
+  {n:"全球上网", p:"com.miui.virtualsim"},
+  {n:"天气", p:"com.miui.weather2"},
+  {n:"网易云音乐", p:"com.netease.cloudmusic"},
+  {n:"ChatGPT", p:"com.openai.chatgpt"},
+  {n:"红果免费短剧", p:"com.phoenix.read"},
+  {n:"TunNet", p:"com.qksyih.fuo"},
+  {n:"希沃白板", p:"com.seewo.en"},
+  {n:"微博", p:"com.sina.weibo"},
+  {n:"快手", p:"com.smile.gifmaker"},
+  {n:"今日头条", p:"com.ss.android.article.news"},
+  {n:"抖音极速版", p:"com.ss.android.ugc.aweme.lite"},
+  {n:"淘宝特价版", p:"com.taobao.litetao"},
+  {n:"淘宝", p:"com.taobao.taobao"},
+  {n:"QQ邮箱", p:"com.tencent.androidqqmail"},
+  {n:"和平营地", p:"com.tencent.gamehelper.pg"},
+  {n:"微信", p:"com.tencent.mm"},
+  {n:"QQ", p:"com.tencent.mobileqq"},
+  {n:"三角洲行动", p:"com.tencent.tmgp.dfm"},
+  {n:"和平精英", p:"com.tencent.tmgp.pubgmhd"},
+  {n:"小飞机网盘", p:"com.xiaofeiji.app.disk"},
+  {n:"游戏中心", p:"com.xiaomi.gamecenter"},
+  {n:"系统语音引擎", p:"com.xiaomi.mibrain.speech"},
+  {n:"AI扫描", p:"com.xiaomi.scanner"},
+  {n:"小米商城", p:"com.xiaomi.shop"},
+  {n:"米家", p:"com.xiaomi.smarthome"},
+  {n:"小米社区", p:"com.xiaomi.vipaccount"},
+  {n:"小米有品", p:"com.xiaomi.youpin"},
+  {n:"迅雷", p:"com.xunlei.downloadprovider"},
+  {n:"拼多多", p:"com.xunmeng.pinduoduo"},
+  {n:"PUBG Tool", p:"com.yaxisvip.pubgtool"},
+  {n:"知乎", p:"com.zhihu.android"},
+  {n:"Via", p:"mark.via"},
+  {n:"RikkaHub", p:"me.rerere.rikkahub"},
+  {n:"Shizuku", p:"moe.shizuku.privileged.api"},
+  {n:"Telegram", p:"org.telegram.messenger"},
+  {n:"哔哩哔哩", p:"tv.danmaku.bili"},
 ];
-function openApps(){ try{ renderAppGrid(); }catch(e){} var m=$('appM'); if(m) m.classList.add('show'); }
-function closeApps(){ var m=$('appM'); if(m) m.classList.remove('show'); }
-function renderAppGrid(){
-  var g=$('appGrid'); if(!g) return;
-  var html='';
-  for(var i=0;i<APPS.length;i++){
-    html += '<div class="appcell" data-i="'+i+'"><span class="em">'+APPS[i].e+'</span><span>'+APPS[i].n+'</span></div>';
-  }
-  g.innerHTML = html;
-  var cells = g.querySelectorAll('.appcell');
-  for(var k=0;k<cells.length;k++){
-    (function(el){ el.onclick=function(){ launchApp(APPS[+el.dataset.i]); }; })(cells[k]);
-  }
+function normalizeAppName(s){ return String(s||'').toLowerCase().replace(/[\s　"'“”‘’《》()（）]/g,''); }
+function findApp(q){
+  var t = normalizeAppName(q);
+  if(!t) return null;
+  var i, a, n, k;
+  for(i=0;i<APPS.length;i++){ a=APPS[i]; if(normalizeAppName(a.n)===t || String(a.p).toLowerCase()===t) return a; }
+  var best=null, bl=0;
+  for(i=0;i<APPS.length;i++){ a=APPS[i]; n=normalizeAppName(a.n); if(n.indexOf(t)>=0 && n.length>bl){ best=a; bl=n.length; } }
+  if(best) return best;
+  for(i=0;i<APPS.length;i++){ a=APPS[i]; k=String(a.p).toLowerCase(); if(k.indexOf(t)>=0 && t.length>3) return a; }
+  return null;
 }
-function launchApp(a){
+function tryOpenByName(name){
+  try{ if(window.webcat && typeof webcat.openApp==='function'){ var r = webcat.openApp(name); return !(r===false || r===0 || String(r)==='false'); } }catch(e){ return false; }
+  return false;
+}
+function launchApp(a, quiet){
   var ok=false, r;
   try{ if(window.webcat && typeof webcat.openApp==='function'){ r = webcat.openApp(a.p); ok = !(r===false || r===0 || String(r)==='false'); } }catch(e){ ok=false; }
   if(!ok){ try{ r = webcat.openApp(a.n); ok = !(r===false || r===0 || String(r)==='false'); }catch(e){ ok=false; } }
   if(!ok){ try{ window.location.href = 'market://details?id=' + a.p; ok=true; }catch(e){} }
-  toast(ok ? ('正在打开 ' + a.n) : (a.n + ' 可能未安装'), 1600);
+  if(!quiet) toast(ok ? ('正在打开 ' + a.n) : (a.n + ' 可能未安装'), 1600);
+  return ok;
+}
+function handleAppCommand(text){
+  var m = /^(?:帮我|请|麻烦你?|给我)?\s*(?:打开|启动|运行|open)\s*[:：,，]?\s*(.+)$/i.exec(String(text||'').trim());
+  if(!m) return null;
+  var want = m[1].replace(/[。！!？?，,、；;\.\s]+$/, '').replace(/^(一下|下)\s*/, '').trim();
+  if(!want) return null;
+  var hit = findApp(want);
+  if(hit){ launchApp(hit, true); return '已打开 ' + hit.n; }
+  if(tryOpenByName(want)) return '已打开 ' + want;
+  return '没有找到名为「' + want + '」的应用';
+}
+function openApps(){
+  try{ renderAppGrid(''); }catch(e){}
+  var m=$('appM'); if(m) m.classList.add('show');
+  var inp=$('appSearch'); if(inp){ inp.value=''; try{ setTimeout(function(){ inp.focus(); }, 120); }catch(e){} }
+}
+function closeApps(){ var m=$('appM'); if(m) m.classList.remove('show'); }
+function renderAppGrid(kw){
+  var g=$('appGrid'); if(!g) return;
+  var k = normalizeAppName(kw||'');
+  var rows = [], i, a;
+  for(i=0;i<APPS.length;i++){
+    a = APPS[i];
+    if(k && normalizeAppName(a.n).indexOf(k) < 0 && String(a.p).toLowerCase().indexOf(k) < 0) continue;
+    rows.push(a);
+  }
+  if(!rows.length){ g.innerHTML = '<div class="mp-empty" style="grid-column:1/-1">没有匹配的应用</div>'; return; }
+  var html = '';
+  for(i=0;i<rows.length;i++){
+    a = rows[i];
+    html += '<div class="appcell" data-i="'+i+'"><span class="em">'+(APP_ICONS[a.p]||'📱')+'</span><span>'+a.n+'</span></div>';
+  }
+  g.innerHTML = html;
+  var cells = g.querySelectorAll('.appcell');
+  for(var j=0;j<cells.length;j++){
+    (function(el){
+      el.onclick = function(){ launchApp(rows[+el.dataset.i]); };
+    })(cells[j]);
+  }
 }
 function openLink(url){
   try{ var w = window.open(url, '_blank'); if(w) return; }catch(e){}
