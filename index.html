@@ -412,6 +412,17 @@ body{
 .icon-btn.tts-speaking{animation:ttsPulse .9s ease-in-out infinite}
 @keyframes ttsPulse{0%,100%{transform:scale(1);box-shadow:0 0 10px rgba(54,231,201,.35)}50%{transform:scale(1.06);box-shadow:0 0 22px rgba(54,231,201,.75)}}
 @media (prefers-reduced-motion:reduce){#techGrid,#techScan,.top::after,.send-btn::after{animation:none!important}}
+
+/* ===== 链接 & 打开应用 ===== */
+.mlink{color:var(--acc);text-decoration:underline;text-underline-offset:2px;word-break:break-all}
+.mlink:active{opacity:.7}
+.appgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:8px 0 4px}
+.appcell{display:flex;flex-direction:column;align-items:center;gap:6px;padding:11px 3px;border-radius:12px;
+  background:rgba(255,255,255,.04);border:1px solid var(--line);cursor:pointer;font-size:11px;color:var(--sub);
+  transition:all .18s;text-align:center;line-height:1.2}
+.appcell:active{background:rgba(79,139,255,.18);border-color:rgba(79,139,255,.55);transform:scale(.96);color:var(--text)}
+.appcell .em{font-size:22px;line-height:1}
+
 </style>
 </head>
 <body>
@@ -463,6 +474,7 @@ body{
   <div class="sb-foot">
     <div class="sb-btn primary" onclick="try{nc()}catch(e){}"><span class="ic">➕</span>新建对话</div>
     <div class="sb-btn" onclick="try{openTrans()}catch(e){}"><span class="ic">🌐</span>翻译</div>
+    <div class="sb-btn" onclick="try{openApps()}catch(e){}"><span class="ic">📱</span>打开应用</div>
   </div>
 </div>
 <div class="mask" id="mask"></div>
@@ -615,7 +627,17 @@ body{
   </div>
 </div>
 
-<!-- 灯箱 -->
+<!-- 打开应用 -->
+<div class="modal" id="appM">
+  <div class="mbox">
+    <h3><span class="g">📱</span>打开应用</h3>
+    <div class="set-desc" style="margin:-6px 0 8px">点击图标启动对应 App（无需安装的会自动提示）</div>
+    <div class="appgrid" id="appGrid"></div>
+    <div class="row"><button class="btn ghost" onclick="closeApps()">关闭</button></div>
+  </div>
+</div>
+
+<!-- 灯箱 --><!-- 灯箱 -->
 <div id="lightbox"><button class="lb-close" onclick="closeLightbox()">✕</button><img id="lbImg"><div id="lbInfo" style="color:var(--sub);font-size:12px"></div></div>
 
 <!-- 加微信反馈弹窗 -->
@@ -704,7 +726,7 @@ function setVH(){
     if(h>0) document.documentElement.style.setProperty('--vvh', h+'px');
   }catch(e){}
 }
-var MODAL_CLOSERS = { setM:'closeSet', mdlM:'closeModelPick', transM:'closeTrans', wxM:'closeWx', spM:'closeSp', chpwdM:'closeChpwd' };
+var MODAL_CLOSERS = { setM:'closeSet', mdlM:'closeModelPick', transM:'closeTrans', wxM:'closeWx', spM:'closeSp', chpwdM:'closeChpwd', appM:'closeApps' };
 function closeByModalId(id){
   var fn = MODAL_CLOSERS[id];
   if(fn && typeof window[fn]==='function'){ try{ window[fn](); return; }catch(e){} }
@@ -742,7 +764,7 @@ setVH();
 
 /* ========== 状态 ========== */
 const STORAGE_KEY = 'mt_chats_v1';
-var APP_VERSION = '4.8.0';
+var APP_VERSION = '4.9.0';
 const NETDISK_URL = 'https://share.feijipan.com/s/zdz0XoHi';
 let _updUrl = '';
 const UPDATE_SOURCES = ['https://raw.githubusercontent.com/qweasd-lang/mtchat1/main/version.json','https://cdn.jsdelivr.net/gh/qweasd-lang/mtchat1@main/version.json'];
@@ -1152,6 +1174,14 @@ function mePage(){
         </div>
       </div>
       <div class="me-group">
+        <div class="me-item" id="meApps">
+          <div class="mi-ico">📱</div>
+          <div class="mi-main">
+            <div class="mi-title">打开应用</div>
+            <div class="mi-desc">一键启动手机里的常用 App</div>
+          </div>
+          <div class="mi-arrow">›</div>
+        </div>
         <div class="me-item" id="meWx">
           <div class="mi-ico">💬</div>
           <div class="mi-main">
@@ -1209,6 +1239,7 @@ function bindMePage(){
   const acc=$('meAccount'); if(acc) acc.onclick=()=>tryRun(renderAccountPage,'renderAccountPage');
   const info=$('meInfo'); if(info) info.onclick=()=>tryRun(renderInfoPage,'renderInfoPage');
   const sp=$('meSetPwd'); if(sp) sp.onclick=()=>tryRun(()=>{ openChpwd(); }, 'openChpwd');
+  const aps=$('meApps'); if(aps) aps.onclick=()=>tryRun(openApps,'openApps');
   const wx=$('meWx'); if(wx) wx.onclick=()=>tryRun(openWx,'openWx');
   const spon=$('meSponsor'); if(spon) spon.onclick=()=>tryRun(openSp,'openSp');
   const chk=$('meCheckUpd'); if(chk) chk.onclick=function(){ window._manualCheck = true; toast('正在检查更新…', 1200); try{ autoCheckUpdate(); }catch(e){} };
@@ -1519,6 +1550,7 @@ function stopTyping(){
 }
 function startTyping(convId,msg){
   stopTyping();
+  if(/https?:\/\//.test(String(msg.content||''))){ renderMain(); return; }
   if(curId!==convId) return;            /* 不在这个会话：内容已进记录，切回来就是完整回复 */
   const m=$('main'); if(!m) return;
   const rows=m.querySelectorAll('.row.ai');
@@ -1595,8 +1627,7 @@ function renderMain(){
     bubble.className = 'bubble';
     // 使用 textContent 直接显示文本，避免竖排问题
     if(msg.content) {
-      const textNode = document.createTextNode(wrapCJK(msg.content));
-      bubble.appendChild(textNode);
+      appendRich(bubble, msg.content);
     }
     
     // 附件处理
@@ -1763,6 +1794,67 @@ function copyText(t){ if(navigator.clipboard&&navigator.clipboard.writeText) nav
 function autoGrow(ta){ ta.style.height='auto'; ta.style.height=Math.min(ta.scrollHeight,120)+'px'; }
 
 function onFile(file){ if(!file) return; toast('文件功能已移除'); }
+/* ========== 打开第三方 App / 外部链接 ========== */
+const APPS = [
+  {n:'抖音',    p:'com.ss.android.ugc.aweme',      e:'🎵'},
+  {n:'微信',    p:'com.tencent.mm',                e:'💬'},
+  {n:'QQ',      p:'com.tencent.mobileqq',          e:'🐧'},
+  {n:'支付宝',  p:'com.eg.android.AlipayGphone',   e:'💰'},
+  {n:'淘宝',    p:'com.taobao.taobao',             e:'🛒'},
+  {n:'哔哩哔哩',p:'tv.danmaku.bili',               e:'📺'},
+  {n:'高德地图',p:'com.autonavi.minimap',          e:'🗺️'},
+  {n:'微博',    p:'com.sina.weibo',                e:'🌐'},
+  {n:'快手',    p:'com.smile.gifmaker',            e:'🎬'},
+  {n:'知乎',    p:'com.zhihu.android',             e:'❓'},
+  {n:'QQ邮箱',  p:'com.tencent.androidqqmail',     e:'📧'},
+  {n:'百度网盘',p:'com.baidu.netdisk',             e:'☁️'},
+  {n:'相册',    p:'com.miui.gallery',              e:'🖼️'},
+  {n:'计算器',  p:'com.miui.calculator',           e:'🧮'},
+  {n:'设置',    p:'com.android.settings',          e:'⚙️'},
+  {n:'MT管理器',p:'bin.mt.plus',                   e:'🛠️'}
+];
+function openApps(){ try{ renderAppGrid(); }catch(e){} var m=$('appM'); if(m) m.classList.add('show'); }
+function closeApps(){ var m=$('appM'); if(m) m.classList.remove('show'); }
+function renderAppGrid(){
+  var g=$('appGrid'); if(!g) return;
+  var html='';
+  for(var i=0;i<APPS.length;i++){
+    html += '<div class="appcell" data-i="'+i+'"><span class="em">'+APPS[i].e+'</span><span>'+APPS[i].n+'</span></div>';
+  }
+  g.innerHTML = html;
+  var cells = g.querySelectorAll('.appcell');
+  for(var k=0;k<cells.length;k++){
+    (function(el){ el.onclick=function(){ launchApp(APPS[+el.dataset.i]); }; })(cells[k]);
+  }
+}
+function launchApp(a){
+  var ok=false, r;
+  try{ if(window.webcat && typeof webcat.openApp==='function'){ r = webcat.openApp(a.p); ok = !(r===false || r===0 || String(r)==='false'); } }catch(e){ ok=false; }
+  if(!ok){ try{ r = webcat.openApp(a.n); ok = !(r===false || r===0 || String(r)==='false'); }catch(e){ ok=false; } }
+  if(!ok){ try{ window.location.href = 'market://details?id=' + a.p; ok=true; }catch(e){} }
+  toast(ok ? ('正在打开 ' + a.n) : (a.n + ' 可能未安装'), 1600);
+}
+function openLink(url){
+  try{ var w = window.open(url, '_blank'); if(w) return; }catch(e){}
+  try{ if(window.webcat && typeof webcat.openApp==='function'){ webcat.openApp(url); return; } }catch(e){}
+  try{ location.href = url; return; }catch(e){}
+  try{ copyText(url); toast('链接已复制', 1800); }catch(e){}
+}
+function appendRich(bubble, text){
+  var s = String(text == null ? '' : text);
+  if(!s) return;
+  var re = /(https?:\/\/[^\s<>"'\u3000-\u303f()（）【】]+)/g, last = 0, m;
+  while((m = re.exec(s))){
+    if(m.index > last) bubble.appendChild(document.createTextNode(wrapCJK(s.slice(last, m.index))));
+    var a = document.createElement('a');
+    a.className = 'mlink'; a.href = 'javascript:void(0)'; a.textContent = m[1];
+    a.onclick = (function(u){ return function(ev){ if(ev){ ev.preventDefault(); ev.stopPropagation(); } openLink(u); }; })(m[1]);
+    bubble.appendChild(a);
+    last = m.index + m[1].length;
+  }
+  if(last < s.length) bubble.appendChild(document.createTextNode(wrapCJK(s.slice(last))));
+}
+
 function showVoiceDiag(){
   const L = [];
   try{ L.push('bridge keys:\n' + Object.getOwnPropertyNames(window.webcat || {}).join(', ')); }catch(e){ L.push('bridge: (无)'); }
