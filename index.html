@@ -638,8 +638,9 @@ body{
     <h3 style="justify-content:center"><span class="g">✨</span>发现新版本</h3>
     <div id="updBody" style="font-size:14px;line-height:1.8;margin:8px 0 0;word-break:break-word"></div>
     <div class="row" style="margin-top:16px">
-      <button class="btn ghost" onclick="closeUpd()">取消</button>
-      <button class="btn pri" onclick="goUpd()">网盘更新</button>
+      <button class="btn ghost" onclick="closeUpd()">稍后</button>
+      <button class="btn ghost" onclick="goUpdBrowser()" style="flex:0 0 34%">浏览器</button>
+      <button class="btn pri" onclick="goUpd()">下载更新</button>
     </div>
   </div>
 </div>
@@ -741,12 +742,26 @@ setVH();
 
 /* ========== 状态 ========== */
 const STORAGE_KEY = 'mt_chats_v1';
-var APP_VERSION = '4.7.2';
+var APP_VERSION = '4.8.0';
 const NETDISK_URL = 'https://share.feijipan.com/s/zdz0XoHi';
+let _updUrl = '';
 const UPDATE_SOURCES = ['https://raw.githubusercontent.com/qweasd-lang/mtchat1/main/version.json','https://cdn.jsdelivr.net/gh/qweasd-lang/mtchat1@main/version.json'];
 function _vcmp(a,b){ a=String(a||'0').split('.'); b=String(b||'0').split('.'); for(var i=0;i<Math.max(a.length,b.length);i++){ var x=parseInt(a[i]||'0',10), y=parseInt(b[i]||'0',10); if(x>y) return 1; if(x<y) return -1; } return 0; }
 function closeUpd(){ var m=$('updM'); if(m) m.classList.remove('show'); }
-function goUpd(){ closeUpd(); window.open(NETDISK_URL,'_blank'); }
+function goUpd(){
+  var url = _updUrl || NETDISK_URL;
+  closeUpd();
+  try{
+    var a = document.createElement('a');
+    a.href = url; a.download = 'MT聊天助手.apk'; a.target = '_blank'; a.rel = 'noopener';
+    document.body.appendChild(a); a.click(); a.remove();
+    toast('开始下载，完成后在通知栏点安装', 3200);
+  }catch(e){
+    try{ window.open(url, '_blank'); }catch(e2){ toast('请手动打开：' + url, 5000); }
+  }
+}
+function goUpdBrowser(){ var url = _updUrl || NETDISK_URL; closeUpd(); try{ window.open(url,'_blank'); }catch(e){ toast('请手动打开：'+url, 5000); } }
+function goUpdNetdisk(){ closeUpd(); try{ window.open(NETDISK_URL,'_blank'); }catch(e){} }
 function autoCheckUpdate(){
   if(!UPDATE_SOURCES.length) return;
   function tryOne(i){
@@ -756,12 +771,17 @@ function autoCheckUpdate(){
   }
   tryOne(0).then(function(j){
     var nv=String(j.version||'0'), notes=String(j.notes||'');
+    _updUrl = String(j.url || '');
     if(_vcmp(nv, APP_VERSION) > 0){
       var b=$('updBody');
       if(b) b.innerHTML='<span style="font-size:20px;font-weight:700">v'+nv.replace(/</g,'&lt;')+'</span><br><span style="font-size:12px;opacity:.7">当前版本 v'+APP_VERSION+'</span><br><br>'+(notes?notes.replace(/</g,'&lt;'):'');
       var m=$('updM'); if(m) m.classList.add('show');
+    } else if(window._manualCheck){
+      window._manualCheck = false;
+      toast('已是最新版本 v' + APP_VERSION, 2400);
     }
-  }).catch(function(){});
+    window._manualCheck = false;
+  }).catch(function(){ if(window._manualCheck){ window._manualCheck = false; toast('检查更新失败，请检查网络', 2600); } });
 }
 let chats = [], curId = null;
 /* 内置密钥（已加密，非明文） */
@@ -1140,6 +1160,14 @@ function mePage(){
           </div>
           <div class="mi-arrow">›</div>
         </div>
+        <div class="me-item" id="meCheckUpd">
+          <div class="mi-ico">🔄</div>
+          <div class="mi-main">
+            <div class="mi-title">检查更新</div>
+            <div class="mi-desc">在线检测新版本，可直接下载安装</div>
+          </div>
+          <div class="mi-arrow">›</div>
+        </div>
         <div class="me-item" id="meNGUpdate">
           <div class="mi-ico">📦</div>
           <div class="mi-main">
@@ -1183,6 +1211,7 @@ function bindMePage(){
   const sp=$('meSetPwd'); if(sp) sp.onclick=()=>tryRun(()=>{ openChpwd(); }, 'openChpwd');
   const wx=$('meWx'); if(wx) wx.onclick=()=>tryRun(openWx,'openWx');
   const spon=$('meSponsor'); if(spon) spon.onclick=()=>tryRun(openSp,'openSp');
+  const chk=$('meCheckUpd'); if(chk) chk.onclick=function(){ window._manualCheck = true; toast('正在检查更新…', 1200); try{ autoCheckUpdate(); }catch(e){} };
   const upd=$('meNGUpdate'); if(upd) upd.onclick=()=>{ window.open('https://share.feijipan.com/s/zdz0XoHi','_blank'); };
   const out=$('meLogout'); if(out) out.onclick=()=>tryRun(logout,'logout');
   const dcp=$('doChpwdBtn'); if(dcp) dcp.onclick=()=>tryRun(doChangePwd,'doChangePwd');
