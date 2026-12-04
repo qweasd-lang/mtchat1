@@ -610,6 +610,7 @@ body{
       <input type="range" id="setRate" min="0.6" max="1.6" step="0.1" value="1" class="set-range">
     </div>
       <button type="button" class="mdl-pick" id="voiceDiag" style="margin-top:12px;justify-content:center">语音诊断</button>
+      <button type="button" class="mdl-pick" id="permBtn" style="margin-top:10px;justify-content:center">应用列表权限</button>
 
     <div class="set-row">
       <div class="set-line"><span class="set-label">头像</span></div>
@@ -635,6 +636,21 @@ body{
     <input id="appSearch" class="mp-search" placeholder="搜索应用名…" autocomplete="off" oninput="try{renderAppGrid(this.value)}catch(e){}">
     <div class="appgrid" id="appGrid"></div>
     <div class="row"><button class="btn ghost" onclick="closeApps()">关闭</button></div>
+  </div>
+</div>
+
+<!-- 应用列表权限 -->
+<div class="modal" id="permM">
+  <div class="mbox" style="max-width:380px">
+    <h3><span class="g">🔐</span>读取应用列表</h3>
+    <div style="font-size:13px;line-height:1.75;color:var(--sub);margin:10px 0 2px">
+      为了支持「打开微信」「打开和平精英」这类指令，需要读取本机已安装的应用列表。<br><br>
+      只用于识别应用名称来启动对应 App，<b style="color:var(--text)">不会上传、不会分享任何应用信息</b>，也不会读取你的任何使用记录。
+    </div>
+    <div class="row" style="margin-top:16px">
+      <button class="btn ghost" onclick="denyPerm()">拒绝</button>
+      <button class="btn pri" onclick="grantPerm()">允许</button>
+    </div>
   </div>
 </div>
 
@@ -727,7 +743,7 @@ function setVH(){
     if(h>0) document.documentElement.style.setProperty('--vvh', h+'px');
   }catch(e){}
 }
-var MODAL_CLOSERS = { setM:'closeSet', mdlM:'closeModelPick', transM:'closeTrans', wxM:'closeWx', spM:'closeSp', chpwdM:'closeChpwd', appM:'closeApps' };
+var MODAL_CLOSERS = { setM:'closeSet', mdlM:'closeModelPick', transM:'closeTrans', wxM:'closeWx', spM:'closeSp', chpwdM:'closeChpwd', appM:'closeApps', permM:'closePermDialog' };
 function closeByModalId(id){
   var fn = MODAL_CLOSERS[id];
   if(fn && typeof window[fn]==='function'){ try{ window[fn](); return; }catch(e){} }
@@ -765,7 +781,7 @@ setVH();
 
 /* ========== 状态 ========== */
 const STORAGE_KEY = 'mt_chats_v1';
-var APP_VERSION = '5.0.1';
+var APP_VERSION = '5.1.0';
 const NETDISK_URL = 'https://share.feijipan.com/s/zdz0XoHi';
 let _updUrl = '';
 const UPDATE_SOURCES = ['https://raw.githubusercontent.com/qweasd-lang/mtchat1/main/version.json','https://cdn.jsdelivr.net/gh/qweasd-lang/mtchat1@main/version.json'];
@@ -934,7 +950,8 @@ function initApp(){
   try { setVH(); } catch(e){}
   try { loadConfig(); } catch(e){ console.error('loadConfig',e); }
   try { syncVoiceUI(); } catch(e){ console.error('syncVoiceUI',e); }
-  try { const vd=$('voiceDiag'); if(vd && !vd._bound){ vd.onclick=function(){ try{ showVoiceDiag(); }catch(e){} }; vd._bound=true; } } catch(e){}
+  try { if(appPermState() === '') setTimeout(askPermIfNeeded, 900); } catch(e){}
+  try { const vd=$('voiceDiag'); if(vd && !vd._bound){ vd.onclick=function(){ try{ showVoiceDiag(); }catch(e){} }; vd._bound=true; } const pb=$('permBtn'); if(pb && !pb._bound){ pb.onclick=function(){ showPermDialog(); }; pb._bound=true; } } catch(e){}
   try { pullNativeKey(); } catch(e){}
   try { autoCheckUpdate(); } catch(e){}
   try { tryLoadChats(); } catch(e){ console.error('tryLoadChats',e); }
@@ -1711,12 +1728,11 @@ async function send(){
   refreshSendBtn();
   if(curId===convId) renderMain();
   try{
-    var _cmdReply = handleAppCommand(content);
-    if(_cmdReply){
-      c.msgs.push({role:'assistant',content:_cmdReply,ts:Date.now()});
+    if(isAppCommandText(content) && askPermIfNeeded()){ return; }
+    if(isAppCommandText(content)){
       inflight[convId]=Math.max(0,(inflight[convId]||1)-1);
-      saveChats(); renderConvs(); refreshSendBtn();
-      if(curId===convId) renderMain();
+      refreshSendBtn();
+      runAppCommand(content, c, convId);
       return;
     }
   }catch(e){ }
@@ -1805,7 +1821,28 @@ function copyText(t){ if(navigator.clipboard&&navigator.clipboard.writeText) nav
 function autoGrow(ta){ ta.style.height='auto'; ta.style.height=Math.min(ta.scrollHeight,120)+'px'; }
 
 function onFile(file){ if(!file) return; toast('文件功能已移除'); }
-/* ========== 打开第三方 App / 外部链接 ========== */
+/* ========== 应用列表权限 ========== */
+const PERM_KEY = 'mt_appperm_v1';
+function appPermState(){ try{ return localStorage.getItem(PERM_KEY) || ''; }catch(e){ return ''; } }
+function showPermDialog(){ var m=$('permM'); if(m) m.classList.add('show'); }
+function closePermDialog(){ var m=$('permM'); if(m) m.classList.remove('show'); }
+function grantPerm(){
+  try{ localStorage.setItem(PERM_KEY, '1'); }catch(e){}
+  closePermDialog();
+  toast('已允许读取应用列表', 1800);
+}
+function denyPerm(){
+  try{ localStorage.setItem(PERM_KEY, '0'); }catch(e){}
+  closePermDialog();
+  toast('已拒绝：指令启动功能将不可用', 2400);
+}
+function askPermIfNeeded(){
+  if(appPermState() === '1') return false;
+  showPermDialog();
+  return true;
+}
+
+/* ========== 打开第三方 App / 外部链接 ========== *//* ========== 打开第三方 App / 外部链接 ========== */
 var APP_ICONS = {
   'com.ss.android.ugc.aweme':'🎵', 'com.tencent.mm':'💬', 'com.tencent.mobileqq':'🐧',
   'com.eg.android.AlipayGphone':'💰', 'com.taobao.taobao':'🛒', 'tv.danmaku.bili':'📺',
@@ -1893,6 +1930,8 @@ var APPS = [
   {n:"Telegram", p:"org.telegram.messenger"},
   {n:"哔哩哔哩", p:"tv.danmaku.bili"},
 ];
+/* 隐藏自身，避免自己打开自己导致卡死 */
+APPS = APPS.filter(function(a){ return String(a.p).toLowerCase() !== 'mt.ltzs.com'; });
 function normalizeAppName(s){ return String(s||'').toLowerCase().replace(/[\s　"'“”‘’《》()（）]/g,''); }
 function findApp(q){
   var t = normalizeAppName(q);
@@ -1917,15 +1956,48 @@ function launchApp(a, quiet){
   if(!quiet) toast(ok ? ('正在打开 ' + a.n) : (a.n + ' 可能未安装'), 1600);
   return ok;
 }
-function handleAppCommand(text){
-  var m = /^(?:帮我|请|麻烦你?|给我)?\s*(?:打开|启动|运行|open)\s*[:：,，]?\s*(.+)$/i.exec(String(text||'').trim());
+function isAppCommandText(t){
+  return /^(?:帮我|请|麻烦你?|给我)?\s*(?:打开|启动|运行|open)\s*[:：,，]?\s*\S/i.test(String(t||'').trim());
+}
+function parseAppTarget(t){
+  var m = /^(?:帮我|请|麻烦你?|给我)?\s*(?:打开|启动|运行|open)\s*[:：,，]?\s*(.+)$/i.exec(String(t||'').trim());
   if(!m) return null;
-  var want = m[1].replace(/[。！!？?，,、；;\.\s]+$/, '').replace(/^(一下|下)\s*/, '').trim();
-  if(!want) return null;
+  return m[1].replace(/[。！!？?，,、；;\.\s]+$/, '').replace(/^(一下|下)\s*/, '').trim();
+}
+function tryLaunch(pkg, name){
+  var ok = false, r;
+  try{
+    if(window.webcat && typeof webcat.openApp === 'function'){
+      if(pkg){ try{ r = webcat.openApp(pkg); ok = !(r===false || r===0 || String(r)==='false'); }catch(e){} }
+      if(!ok){ try{ r = webcat.openApp(name); ok = !(r===false || r===0 || String(r)==='false'); }catch(e){} }
+    }
+  }catch(e){}
+  return ok;
+}
+function runAppCommand(text, c, convId){
+  var want = parseAppTarget(text);
+  if(!want) return;
+  var reply = function(msg){
+    c.msgs.push({role:'assistant',content:msg,ts:Date.now()});
+    saveChats(); renderConvs(); refreshSendBtn();
+    if(curId===convId) renderMain();
+  };
+  if(/聊天助手/.test(want)){ reply('不能打开我自己哦'); return; }
   var hit = findApp(want);
-  if(hit){ launchApp(hit, true); return '已打开 ' + hit.n; }
-  if(tryOpenByName(want)) return '已打开 ' + want;
-  return '没有找到名为「' + want + '」的应用';
+  var pkg = hit ? hit.p : null;
+  var name = hit ? hit.n : want;
+  var started = tryLaunch(pkg, name);
+  /* 等真正切走（页面不可见）再回复；没切走则看返回值 */
+  var waited = 0, FIRE = 900, STEP = 200;
+  var check = function(){
+    waited += STEP;
+    var hidden = false;
+    try{ hidden = !!(document.hidden || document.webkitHidden || document.visibilityState === 'hidden'); }catch(e){}
+    if(hidden || started){ reply('已打开 ' + name); return; }
+    if(waited >= 2400){ reply('没能打开「' + name + '」'); return; }
+    setTimeout(check, STEP);
+  };
+  setTimeout(check, FIRE);
 }
 function openApps(){
   try{ renderAppGrid(''); }catch(e){}
