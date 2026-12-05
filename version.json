@@ -1,5 +1,5 @@
 {
-  "version": "5.2.0",
+  "version": "5.2.2",
   "url": "https://raw.githubusercontent.com/qweasd-lang/mtchat1/main/app.apk",
-  "notes": "• 移除「打开第三方 APP」整套功能（应用列表、启动指令、权限弹窗）\n• 保留聊天链接点击、语音播报、科技感界面、应用内在线更新\n• 更轻量，交互更干净"
+  "notes": "• 修复：在「我」页删除对话后，「我」页被清空、输入框消失的问题\n• 移除打开第三方 APP 整套功能\n• 保留聊天链接点击、语音播报、科技感界面、应用内在线更新\n• Windows / Linux 同步更新到 5.2.2"
 }

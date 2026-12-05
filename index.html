@@ -691,6 +691,23 @@ body{
 <script>
 'use strict';
 /* ========== 工具 ========== */
+function showFatal(msg){
+  try{
+    var d = document.getElementById('fatalBar');
+    if(!d){
+      d = document.createElement('div');
+      d.id = 'fatalBar';
+      d.style.cssText = 'position:fixed;left:0;right:0;top:calc(56px + env(safe-area-inset-top,0px));z-index:99998;background:rgba(220,50,70,.96);color:#fff;font:12px/1.5 ui-monospace,monospace;padding:8px 10px;white-space:pre-wrap;max-height:38vh;overflow:auto;border-radius:0 0 10px 10px';
+      document.body.appendChild(d);
+    }
+    d.textContent = String(msg).slice(0, 500);
+  }catch(e){}
+}
+window.onerror = function(m, src, line, col, err){ showFatal('JS 错误: ' + m + '  @' + line + ':' + col); };
+window.addEventListener('unhandledrejection', function(ev){
+  var r = ev && ev.reason;
+  showFatal('Promise 错误: ' + ((r && r.message) ? r.message : r));
+});
 const $ = id => document.getElementById(id);
 const toast = (m, ms=1800) => { const t=$('toast'); t.innerText=m; t.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'), ms); };
 const tryRun = (fn, ctx) => { try { return fn(); } catch(e) { console.error(ctx||'err', e); return null; } };
@@ -746,7 +763,7 @@ setVH();
 
 /* ========== 状态 ========== */
 const STORAGE_KEY = 'mt_chats_v1';
-var APP_VERSION = '5.2.0';
+var APP_VERSION = '5.2.2';
 const NETDISK_URL = 'https://share.feijipan.com/s/zdz0XoHi';
 let _updUrl = '';
 const UPDATE_SOURCES = ['https://raw.githubusercontent.com/qweasd-lang/mtchat1/main/version.json','https://cdn.jsdelivr.net/gh/qweasd-lang/mtchat1@main/version.json'];
@@ -1575,7 +1592,10 @@ function fmtMsgTime(ts){
 }
 
 function renderMain(){
-  const m=$('main'); if(!m) return; const c=curConv();
+  const m=$('main'); if(!m) return;
+  try{ const at=document.querySelector('.tabbar .tab.on'); if(at && at.dataset.tab!=='msg') return; }catch(e){}
+  const c=curConv();
+  try{ const ia=$('inputArea'); const mt=document.querySelector('.tabbar .tab.on'); if(ia && mt && mt.dataset.tab==='msg' && ia.style.display==='none') ia.style.display='flex'; }catch(e){}
   if(c && typing && typing.convId===c.id) stopTyping();   /* 重绘前先收尾，避免同一条回复显示两次 */
   if(!c||c.msgs.filter(x=>x.role!=='system').length===0){
     m.innerHTML=`<div class="welcome">
