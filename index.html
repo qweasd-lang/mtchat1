@@ -87,11 +87,11 @@ body{
 .welcome .subtitle{font-size:15px;color:var(--sub);margin:0;line-height:1.6}
 
 /* ===== 消息 ===== */
-.row{display:flex;gap:9px;margin-bottom:13px;animation:fadeUp .3s ease both}
-.row.user{justify-content:flex-end;flex-direction:row-reverse;margin-left:auto;align-self:flex-end;max-width:100%}
+.row{display:flex;gap:9px;margin-bottom:13px;animation:fadeUp .3s ease both;width:100%}
+.row.user{justify-content:flex-start;flex-direction:row-reverse;width:100%;max-width:100%}
 .ava{width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff;overflow:hidden;background:linear-gradient(135deg,var(--pri),var(--pri2));box-shadow:0 2px 8px rgba(79,139,255,.3)}
 .ava img{width:100%;height:100%;object-fit:cover}
-.bubble{max-width:calc(100% - 44px);padding:11px 14px;border-radius:14px;font-size:15px;line-height:1.6;word-wrap:break-word;overflow-wrap:break-word;white-space:normal;position:relative;background:var(--card);border:1px solid var(--line);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:var(--shadow)}
+.bubble{width:max-content;max-width:calc(100% - 44px);padding:11px 14px;border-radius:14px;font-size:15px;line-height:1.6;word-wrap:break-word;overflow-wrap:break-word;white-space:normal;position:relative;background:var(--card);border:1px solid var(--line);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:var(--shadow)}
 .row.user .bubble{background:#4f6bff;color:#fff;border:none;box-shadow:0 4px 14px rgba(79,107,255,.35);border-radius:16px 4px 4px 16px;padding:11px 14px}
 .row.ai .bubble{border-top-left-radius:4px}
 .bubble .copy{position:absolute;top:6px;right:8px;font-size:12px;opacity:.55;cursor:pointer;transition:opacity .2s,background .2s;background:rgba(0,0,0,.22);border-radius:6px;padding:2px 6px;z-index:2}
@@ -377,7 +377,7 @@ body{
 @keyframes thinkGlow{0%,100%{box-shadow:0 0 0 rgba(79,139,255,0)}50%{box-shadow:0 0 18px rgba(79,139,255,.25)}}
 @keyframes thinkB{0%,80%,100%{transform:scale(.7);opacity:.35}40%{transform:scale(1.15);opacity:1}}
 /* 数字/时间不被拆行；气泡最小宽度 */
-.bubble{min-width:76px;white-space:pre-wrap}
+.bubble{min-width:76px;white-space:pre-wrap;word-break:normal;overflow-wrap:break-word;line-break:auto}
 .bubble .ts{white-space:nowrap}
 
 /* ===== 科技感 UI ===== */
@@ -417,6 +417,16 @@ body{
 .mlink{color:var(--acc);text-decoration:underline;text-underline-offset:2px;word-break:break-all}
 .mlink:active{opacity:.7}
 
+
+.bubble strong{color:#fff;font-weight:700}
+.bubble code{background:rgba(79,139,255,.18);border:1px solid rgba(79,139,255,.28);border-radius:5px;padding:1px 5px;font-family:ui-monospace,Menlo,monospace;font-size:12.5px}
+
+/* 气泡底部：时间 + 复制 + 朗读 */
+.bubble .bfoot{display:flex;align-items:center;gap:10px;margin-top:7px;font-size:10px;color:var(--sub);line-height:1}
+.row.user .bubble .bfoot{justify-content:flex-end}
+.bubble .bfoot .ts{display:inline;margin:0;font-size:10px;opacity:.8;white-space:nowrap}
+.bubble .bfoot .copy,.bubble .bfoot .spk{position:static;background:none;border:none;padding:0;margin:0;font-size:11px;opacity:.55;line-height:1;cursor:pointer}
+.bubble .bfoot .copy:active,.bubble .bfoot .spk:active{opacity:1}
 </style>
 </head>
 <body>
@@ -763,7 +773,7 @@ setVH();
 
 /* ========== 状态 ========== */
 const STORAGE_KEY = 'mt_chats_v1';
-var APP_VERSION = '5.2.2';
+var APP_VERSION = '5.2.5';
 const NETDISK_URL = 'https://share.feijipan.com/s/zdz0XoHi';
 let _updUrl = '';
 const UPDATE_SOURCES = ['https://raw.githubusercontent.com/qweasd-lang/mtchat1/main/version.json','https://cdn.jsdelivr.net/gh/qweasd-lang/mtchat1@main/version.json'];
@@ -819,7 +829,7 @@ const MODEL_DESC={'deepseek-v4-pro':'文字','deepseek-flash':'文字+图片'};
 function modelLabel(id){ id=String(id||''); const n=MODEL_NAMES[id]||id; const d=MODEL_DESC[id]; return d? n+'（'+d+'）' : n; }
 let sysPrompt = '你是MT聊天助手，一个专业的中文AI助手。始终使用简体中文回复。';
 let myAvatar = null, aiAvatar = null, chatBg = null;
-function wrapCJK(s){ s=String(s||''); if(!s) return s; var out=''; var n=0; for(var i=0;i<s.length;i++){ out+=s[i]; n++; if(n>=30 && i<s.length-1){ out+='\n'; n=0; } } return out; }
+function wrapCJK(s){ return String(s==null?'':s); }  /* 不再硬插换行，交给 CSS 自动换行 */
 let pendingAttach=null;
 function pickAttach(){
   const i=document.createElement('input'); i.type='file'; i.accept='image/*';
@@ -1520,17 +1530,17 @@ function finishBubble(bubble,msg){
   if(!bubble) return;
   bubble.classList.remove('typing');
   const t=bubble.querySelector('.tw'); if(t) t.className='';
-  if(bubble.querySelector('.ts') || bubble.querySelector('.copy')) return;
-  const ts=document.createElement('span'); ts.className='ts';
-  const d=(msg&&msg.ts)?new Date(msg.ts):new Date();
-  ts.textContent=fmtMsgTime(msg&&msg.ts);
-  bubble.appendChild(ts);
+  if(bubble.querySelector('.bfoot')) return;
+  const foot=document.createElement('div'); foot.className='bfoot';
+  const ts=document.createElement('span'); ts.className='ts'; ts.textContent=fmtMsgTime(msg&&msg.ts);
+  foot.appendChild(ts);
   const cp=document.createElement('span'); cp.className='copy'; cp.textContent='📋';
-  cp.onclick=function(){ copyText((msg&&msg.content)||''); };
-  bubble.appendChild(cp);
+  cp.onclick=function(ev){ if(ev) ev.stopPropagation(); copyText((msg&&msg.content)||''); };
+  foot.appendChild(cp);
   const spk=document.createElement('span'); spk.className='spk'; spk.textContent='🔊';
   spk.onclick=function(ev){ if(ev) ev.stopPropagation(); TTS.speak((msg&&msg.content)||'', true); };
-  bubble.appendChild(spk);
+  foot.appendChild(spk);
+  bubble.appendChild(foot);
 }
 function stopTyping(){
   if(!typing) return;
@@ -1641,27 +1651,28 @@ function renderMain(){
       });
     }
     
-    // 时间戳
+    // 底部工具行：时间 + 复制 + 朗读
+    const foot = document.createElement('div');
+    foot.className = 'bfoot';
     const ts = document.createElement('span');
     ts.className = 'ts';
-    const d = msg.ts ? new Date(msg.ts) : null;
-    ts.textContent = d ? fmtMsgTime(msg.ts) : '';
-    bubble.appendChild(ts);
-    
-    // 复制按钮
+    ts.textContent = msg.ts ? fmtMsgTime(msg.ts) : '';
+    foot.appendChild(ts);
+
     const copy = document.createElement('span');
     copy.className = 'copy';
     copy.textContent = '📋';
-    copy.onclick = () => copyText(msg.content || '');
-    bubble.appendChild(copy);
+    copy.onclick = (ev) => { if(ev) ev.stopPropagation(); copyText(msg.content || ''); };
+    foot.appendChild(copy);
 
     if(msg.role !== 'user'){
       const spk = document.createElement('span');
       spk.className = 'spk';
       spk.textContent = '🔊';
       spk.onclick = (ev) => { if(ev) ev.stopPropagation(); TTS.speak(msg.content || '', true); };
-      bubble.appendChild(spk);
+      foot.appendChild(spk);
     }
+    bubble.appendChild(foot);
     
     row.appendChild(ava);
     row.appendChild(bubble);
@@ -1792,33 +1803,37 @@ function openLink(url){
   try{ if(window.webcat && typeof webcat.openApp==='function'){ webcat.openApp(url); return; } }catch(e){}
   try{ copyText(url); toast('链接已复制', 1800); }catch(e){}
 }
+function richInline(bubble, txt){
+  var parts = String(txt||'').split(/(\*\*[^*\n]+\*\*|`[^`\n]+`)/g);
+  for(var i=0;i<parts.length;i++){
+    var seg = parts[i];
+    if(!seg) continue;
+    if(seg.length > 4 && seg.slice(0,2) === '**' && seg.slice(-2) === '**'){
+      var b = document.createElement('strong');
+      b.textContent = seg.slice(2, -2);
+      bubble.appendChild(b);
+    } else if(seg.length > 2 && seg.charAt(0) === '`' && seg.charAt(seg.length-1) === '`'){
+      var c = document.createElement('code');
+      c.textContent = seg.slice(1, -1);
+      bubble.appendChild(c);
+    } else {
+      bubble.appendChild(document.createTextNode(seg));
+    }
+  }
+}
 function appendRich(bubble, text){
   var s = String(text == null ? '' : text);
   if(!s) return;
   var re = /(https?:\/\/[^\s<>"'\u3000-\u303f()（）【】]+)/g, last = 0, m;
   while((m = re.exec(s))){
-    if(m.index > last) bubble.appendChild(document.createTextNode(wrapCJK(s.slice(last, m.index))));
+    if(m.index > last) richInline(bubble, s.slice(last, m.index));
     var a = document.createElement('a');
     a.className = 'mlink'; a.href = 'javascript:void(0)'; a.textContent = m[1];
     a.onclick = (function(u){ return function(ev){ if(ev){ ev.preventDefault(); ev.stopPropagation(); } openLink(u); }; })(m[1]);
     bubble.appendChild(a);
     last = m.index + m[1].length;
   }
-  if(last < s.length) bubble.appendChild(document.createTextNode(wrapCJK(s.slice(last))));
-}
-
-function showVoiceDiag(){
-  const L = [];
-  try{ L.push('bridge keys:\n' + Object.getOwnPropertyNames(window.webcat || {}).join(', ')); }catch(e){ L.push('bridge: (无)'); }
-  try{ L.push('speechSynthesis: ' + (typeof window.speechSynthesis) + '  voices=' + (speechSynthesis.getVoices ? speechSynthesis.getVoices().length : 'n/a')); }catch(e){}
-  try{ L.push('SpeechSynthesisUtterance: ' + (typeof window.SpeechSynthesisUtterance)); }catch(e){}
-  try{ L.push('X5: YXWXBridge=' + (typeof window.YXWXBridge) + '  mtt=' + (typeof window.mtt)); }catch(e){}
-  try{ L.push('UA: ' + navigator.userAgent); }catch(e){}
-  const d = document.createElement('div');
-  d.style.cssText = 'position:fixed;inset:10px;z-index:99999;background:rgba(11,16,32,.97);color:#e8ecff;font:12px/1.65 ui-monospace,monospace;padding:14px;border-radius:12px;overflow:auto;white-space:pre-wrap;border:1px solid rgba(79,139,255,.45)';
-  d.textContent = L.join('\n\n') + '\n\n(点击任意处关闭)';
-  d.onclick = function(){ d.remove(); };
-  document.body.appendChild(d);
+  if(last < s.length) richInline(bubble, s.slice(last));
 }
 
 /* ========== 语音播报（TTS） ========== */
