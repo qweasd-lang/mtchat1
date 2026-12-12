@@ -1,5 +1,5 @@
 {
   "version": "5.2.9",
-  "url": "https://raw.githubusercontent.com/qweasd-lang/mtchat1/main/app.apk",
-  "notes": "• 语音提速：外壳无本地语音时直接走网络，省掉约 3 秒空等\n• 逐段预取：播放当前句时已开始加载下一句，衔接不断档\n• 首句切短到 48 字，点 🔊 后更快出声\n• 本地合成超时由 1.6 秒缩短到 0.9 秒\n• 移除网盘入口与网盘兜底地址"
+  "url": "https://qweasd-lang.github.io/mtchat1/app.apk",
+  "notes": "• 登录恢复手机号验证码（本地校验）\n• 界面与逻辑在本地，仅 API 与 Key 在服务器\n• 修复登录输入框无法输入\n• 国内直连，无需代理"
 }
