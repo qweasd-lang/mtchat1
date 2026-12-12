@@ -1,5 +1,5 @@
 {
-  "version": "5.2.7",
+  "version": "5.2.8",
   "url": "https://raw.githubusercontent.com/qweasd-lang/mtchat1/main/app.apk",
-  "notes": "• 页面版本号与安装包对齐（5.2.7），不再误报有新版本\n• AI 请求走 Netlify 代理，包内不再内嵌 Key\n• 手机号 11 位 + 动态验证码登录\n• 气泡断行、对齐与底部工具行修复"
+  "notes": "• 移除网盘相关功能：「我」页网盘更新入口、网盘兜底下载地址\n• 更新下载只走线上地址，取不到时给出明确提示\n• AI 请求走 Netlify 代理，包内不内嵌 Key\n• 气泡断行、对齐与底部工具行保持修复状态"
 }

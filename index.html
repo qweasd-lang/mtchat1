@@ -773,14 +773,14 @@ setVH();
 
 /* ========== 状态 ========== */
 const STORAGE_KEY = 'mt_chats_v1';
-var APP_VERSION = '5.2.7';
-const NETDISK_URL = 'https://share.feijipan.com/s/zdz0XoHi';
+var APP_VERSION = '5.2.8';
 let _updUrl = '';
 const UPDATE_SOURCES = ['https://raw.githubusercontent.com/qweasd-lang/mtchat1/main/version.json','https://cdn.jsdelivr.net/gh/qweasd-lang/mtchat1@main/version.json'];
 function _vcmp(a,b){ a=String(a||'0').split('.'); b=String(b||'0').split('.'); for(var i=0;i<Math.max(a.length,b.length);i++){ var x=parseInt(a[i]||'0',10), y=parseInt(b[i]||'0',10); if(x>y) return 1; if(x<y) return -1; } return 0; }
 function closeUpd(){ var m=$('updM'); if(m) m.classList.remove('show'); }
 function goUpd(){
-  var url = _updUrl || NETDISK_URL;
+  var url = _updUrl;
+  if(!url){ closeUpd(); toast('暂无下载地址，请检查网络后重试', 2600); return; }
   closeUpd();
   try{
     var a = document.createElement('a');
@@ -791,8 +791,7 @@ function goUpd(){
     try{ window.open(url, '_blank'); }catch(e2){ toast('请手动打开：' + url, 5000); }
   }
 }
-function goUpdBrowser(){ var url = _updUrl || NETDISK_URL; closeUpd(); try{ window.open(url,'_blank'); }catch(e){ toast('请手动打开：'+url, 5000); } }
-function goUpdNetdisk(){ closeUpd(); try{ window.open(NETDISK_URL,'_blank'); }catch(e){} }
+function goUpdBrowser(){ var url = _updUrl; if(!url){ closeUpd(); toast('暂无下载地址', 2400); return; } closeUpd(); try{ window.open(url,'_blank'); }catch(e){ toast('请手动打开：'+url, 5000); } }
 function autoCheckUpdate(){
   if(!UPDATE_SOURCES.length) return;
   function tryOne(i){
@@ -1200,14 +1199,6 @@ function mePage(){
           </div>
           <div class="mi-arrow">›</div>
         </div>
-        <div class="me-item" id="meNGUpdate">
-          <div class="mi-ico">📦</div>
-          <div class="mi-main">
-            <div class="mi-title">网盘更新</div>
-            <div class="mi-desc">打开网盘查看新版本</div>
-          </div>
-          <div class="mi-arrow">›</div>
-        </div>
         <div class="me-item" id="meSponsor">
           <div class="mi-ico">☕</div>
           <div class="mi-main">
@@ -1244,7 +1235,6 @@ function bindMePage(){
   const wx=$('meWx'); if(wx) wx.onclick=()=>tryRun(openWx,'openWx');
   const spon=$('meSponsor'); if(spon) spon.onclick=()=>tryRun(openSp,'openSp');
   const chk=$('meCheckUpd'); if(chk) chk.onclick=function(){ window._manualCheck = true; toast('正在检查更新…', 1200); try{ autoCheckUpdate(); }catch(e){} };
-  const upd=$('meNGUpdate'); if(upd) upd.onclick=()=>{ window.open('https://share.feijipan.com/s/zdz0XoHi','_blank'); };
   const out=$('meLogout'); if(out) out.onclick=()=>tryRun(logout,'logout');
   const dcp=$('doChpwdBtn'); if(dcp) dcp.onclick=()=>tryRun(doChangePwd,'doChangePwd');
 }
