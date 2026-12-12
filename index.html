@@ -818,11 +818,12 @@ let chats = [], curId = null;
 /* 内置密钥（已加密，非明文） */
 const _KP='MT#2026!chat~x';
 function _dk(s){ try{ var b=atob(s), o=''; for(var i=0;i<b.length;i++){ o+=String.fromCharCode(b.charCodeAt(i)^_KP.charCodeAt(i%_KP.length)); } return o; }catch(e){ return ''; } }
-let apiKey = _dk('Pj8OAgALBxZbDgRFHxx6YEUFBVMCQwYNBxFKS3QyEgUDAlA=');
+let apiKey = '';
 let verifyCode = '';
 function pullNativeKey(){ try{ if(window.webcat&&window.webcat.getApiKey){ apiKey=String(window.webcat.getApiKey()||''); } }catch(e){} }
 function freshCode(){ verifyCode=String(Math.floor(1000+Math.random()*9000)); return verifyCode; }
-let endpoint = 'https://api.deepseek.com/chat/completions';
+const PROXY_BASE='https://mt-ai-proxy.110086054.workers.dev',APP_TOKEN='mt123abc';
+let endpoint = PROXY_BASE + '/v1/chat';
 let model = 'deepseek-v4-pro', temperature = 0.7;
 const MODEL_NAMES={'deepseek-v4-pro':'DeepSeek-4Pro','deepseek-flash':'DeepSeek-flash'};
 const MODEL_DESC={'deepseek-v4-pro':'文字','deepseek-flash':'文字+图片'};
@@ -1746,7 +1747,7 @@ async function callAI(messages){
   }
   const res = await fetch(endpoint,{
     method:'POST',
-    headers:{'Content-Type':'application/json','Authorization':'Bearer '+apiKey},
+    headers:{'Content-Type':'application/json','x-app-token':APP_TOKEN},
     body:JSON.stringify({model:useModel,temperature,messages})
   });
   if(!res.ok){
