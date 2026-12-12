@@ -773,7 +773,7 @@ setVH();
 
 /* ========== 状态 ========== */
 const STORAGE_KEY = 'mt_chats_v1';
-var APP_VERSION = '5.2.8';
+var APP_VERSION = '5.2.9';
 let _updUrl = '';
 const UPDATE_SOURCES = ['https://raw.githubusercontent.com/qweasd-lang/mtchat1/main/version.json','https://cdn.jsdelivr.net/gh/qweasd-lang/mtchat1@main/version.json'];
 function _vcmp(a,b){ a=String(a||'0').split('.'); b=String(b||'0').split('.'); for(var i=0;i<Math.max(a.length,b.length);i++){ var x=parseInt(a[i]||'0',10), y=parseInt(b[i]||'0',10); if(x>y) return 1; if(x<y) return -1; } return 0; }
@@ -1864,7 +1864,8 @@ const TTS = {
     const raw = String(s).split(/[。！？!?；;\n]+/).map(x=>x.trim()).filter(Boolean);
     const out = []; let cur = '';
     for(const p of raw){
-      if((cur + p).length <= 110){ cur += p + '。'; continue; }
+      var limit = (out.length === 0 && cur === '') ? 48 : 110;
+      if((cur + p).length <= limit){ cur += p + '。'; continue; }
       if(cur) out.push(cur);
       if(p.length <= 110){ cur = p + '。'; }
       else { for(let i=0;i<p.length;i+=110) out.push(p.slice(i,i+110)); cur = ''; }
@@ -1898,22 +1899,26 @@ const TTS = {
     const self = this;
     const parts = this.chunks(s);
     this._netStop = false;
-    let i = 0, src = 0;
-    const play = () => {
-      if(self._netStop || i >= parts.length){ if(!self._netStop) self.setSpeaking(false); return; }
-      let a;
-      try{ a = new Audio(); a.preload = 'auto'; }catch(e){ self.setSpeaking(false); return; }
-      self._audio = a;
+    let i = 0, src = 0, next = null;
+    const make = (k, text) => {
+      const a = new Audio();
+      a.preload = 'auto';
       try{ a.muted = !gesture; }catch(e){}
+      try{ a.src = self.srcFor(k, text); }catch(e){}
+      return a;
+    };
+    const play = () => {
+      if(self._netStop || i >= parts.length){ next = null; if(!self._netStop) self.setSpeaking(false); return; }
+      const a = next || make(src, parts[i]);
+      next = null;
+      self._audio = a;
       a.onended = () => { i++; src = 0; play(); };
       a.onerror = () => {
-        if(src < 1){ src++; play(); return; }
+        if(src < 1){ src++; next = null; play(); return; }
         self.setSpeaking(false);
-        const c = (a.error && a.error.code) ? a.error.code : -1;
-        toast('语音接口不可用（code ' + c + '）', 2800);
+        toast('语音接口不可用，请检查网络', 2400);
       };
       try{
-        a.src = self.srcFor(src, parts[i]);
         const p = a.play();
         if(p && p.then){
           p.then(() => {
@@ -1921,14 +1926,14 @@ const TTS = {
             if(a.muted){ setTimeout(() => { try{ a.muted = false; }catch(e){} }, 60); }
           }).catch(() => {
             self.setSpeaking(false);
-            if(!self._hinted){ self._hinted = true; toast('自动播放被拦截，点回复右上角 🔊 播放', 3000); }
+            if(!self._hinted){ self._hinted = true; toast('自动播放被拦截，点回复底部 🔊 播放', 3000); }
           });
         }
       }catch(e){ self.setSpeaking(false); }
+      if(i + 1 < parts.length){ try{ next = make(0, parts[i + 1]); }catch(e){} }
     };
     play();
   },
-
   speakLocal(s, done){
     const self = this;
     if(!this.supported()){ done(); return; }
@@ -1944,7 +1949,7 @@ const TTS = {
           u.onerror = () => { self.setSpeaking(false); };
           speechSynthesis.speak(u);
         }catch(e){ done(); return; }
-        setTimeout(function(){ if(!started) done(); }, 1600);
+        setTimeout(function(){ if(!started) done(); }, 900);
       }, 90);
     }catch(e){ done(); }
   },
@@ -1956,9 +1961,9 @@ const TTS = {
     this.setSpeaking(true);
     const self = this;
     if(gesture){ self.speakNet(s, true); return; }
-    this.speakLocal(s, function(){
-      self.speakLocal(s, function(){ self.speakNet(s, false); });
-    });
+    /* 外壳 WebView 没有本地语音（voices 为空）时，直接走网络，省掉 3 秒空等 */
+    if(!this.supported() || !this.hasVoices()){ self.speakNet(s, false); return; }
+    this.speakLocal(s, function(){ self.speakNet(s, false); });
   }
 
 };
