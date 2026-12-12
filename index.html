@@ -822,8 +822,8 @@ let apiKey = '';
 let verifyCode = '';
 function pullNativeKey(){ try{ if(window.webcat&&window.webcat.getApiKey){ apiKey=String(window.webcat.getApiKey()||''); } }catch(e){} }
 function freshCode(){ verifyCode=String(Math.floor(1000+Math.random()*9000)); return verifyCode; }
-const PROXY_BASE='https://mt-ai-proxy.110086054.workers.dev',APP_TOKEN='mt123abc';
-let endpoint = PROXY_BASE + '/v1/chat';
+const PROXY_BASE='https://mt-ai-proxy-qweasd.netlify.app',APP_TOKEN='mt123abc';
+let endpoint = PROXY_BASE + '/.netlify/functions/api';
 let model = 'deepseek-v4-pro', temperature = 0.7;
 const MODEL_NAMES={'deepseek-v4-pro':'DeepSeek-4Pro','deepseek-flash':'DeepSeek-flash'};
 const MODEL_DESC={'deepseek-v4-pro':'文字','deepseek-flash':'文字+图片'};
@@ -1745,9 +1745,8 @@ async function callAI(messages){
     useModel = 'deepseek-flash';
     try{ toast('当前模型不支持图片，本次自动用 DeepSeek-flash'); }catch(e){}
   }
-  const res = await fetch(endpoint,{
+  const res = await fetch(endpoint+'?token='+encodeURIComponent(APP_TOKEN),{
     method:'POST',
-    headers:{'Content-Type':'application/json','x-app-token':APP_TOKEN},
     body:JSON.stringify({model:useModel,temperature,messages})
   });
   if(!res.ok){
