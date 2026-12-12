@@ -1,5 +1,10 @@
 {
-  "version": "5.2.5",
+  "version": "5.2.6",
   "url": "https://raw.githubusercontent.com/qweasd-lang/mtchat1/main/app.apk",
-  "notes": "• 修复聊天气泡文字断行：不再每 30 字硬插换行，10 位以上数字不再被拆行\n• 修复用户气泡错位到左侧，恢复右对齐\n• 时间 / 复制 / 朗读改为气泡底部一行，不再压住文字\n• 支持 **粗体** 与 `行内代码` 渲染\n• 三平台同步 5.2.5"
+  "urls": [
+    "https://raw.githubusercontent.com/qweasd-lang/mtchat1/main/app.apk",
+    "https://cdn.jsdelivr.net/gh/qweasd-lang/mtchat1@main/app.apk",
+    "https://github.com/qweasd-lang/mtchat1/releases/latest/download/app.apk"
+  ],
+  "notes": "• 更新下载地址补全：主源 + jsDelivr 镜像 + Release 直链，三源可切换\n• 下载失败时可反复点「浏览器」自动换源\n• 其余同 5.2.5：气泡断行、对齐、底部工具行、Markdown"
 }

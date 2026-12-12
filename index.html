@@ -773,25 +773,48 @@ setVH();
 
 /* ========== 状态 ========== */
 const STORAGE_KEY = 'mt_chats_v1';
-var APP_VERSION = '5.2.5';
+var APP_VERSION = '5.2.6';
 const NETDISK_URL = 'https://share.feijipan.com/s/zdz0XoHi';
-let _updUrl = '';
+let _updUrl = '', _updUrls = [], _mirrorIdx = 0;
 const UPDATE_SOURCES = ['https://raw.githubusercontent.com/qweasd-lang/mtchat1/main/version.json','https://cdn.jsdelivr.net/gh/qweasd-lang/mtchat1@main/version.json'];
 function _vcmp(a,b){ a=String(a||'0').split('.'); b=String(b||'0').split('.'); for(var i=0;i<Math.max(a.length,b.length);i++){ var x=parseInt(a[i]||'0',10), y=parseInt(b[i]||'0',10); if(x>y) return 1; if(x<y) return -1; } return 0; }
 function closeUpd(){ var m=$('updM'); if(m) m.classList.remove('show'); }
+function updList(){
+  var l = _updUrls.length ? _updUrls.slice(0) : (_updUrl ? [_updUrl] : []);
+  if(!l.length) l = [NETDISK_URL];
+  var extra = [];
+  for(var i=0;i<l.length;i++){
+    var u = String(l[i]);
+    if(u.indexOf('raw.githubusercontent.com') >= 0){
+      extra.push(u.replace('https://raw.githubusercontent.com/','https://cdn.jsdelivr.net/gh/').replace('/main/','@main/'));
+      extra.push('https://github.com/qweasd-lang/mtchat1/releases/latest/download/app.apk');
+    }
+  }
+  for(var k=0;k<extra.length;k++){ if(l.indexOf(extra[k]) < 0) l.push(extra[k]); }
+  return l;
+}
+function curUpdUrl(){ var l = updList(); return l[_mirrorIdx % l.length]; }
 function goUpd(){
-  var url = _updUrl || NETDISK_URL;
+  var l = updList(), url = l[_mirrorIdx % l.length];
   closeUpd();
   try{
     var a = document.createElement('a');
     a.href = url; a.download = 'MT聊天助手.apk'; a.target = '_blank'; a.rel = 'noopener';
     document.body.appendChild(a); a.click(); a.remove();
-    toast('开始下载，完成后在通知栏点安装', 3200);
+    toast('开始下载（源 ' + ((_mirrorIdx % l.length) + 1) + '/' + l.length + '）', 3200);
   }catch(e){
     try{ window.open(url, '_blank'); }catch(e2){ toast('请手动打开：' + url, 5000); }
   }
 }
-function goUpdBrowser(){ var url = _updUrl || NETDISK_URL; closeUpd(); try{ window.open(url,'_blank'); }catch(e){ toast('请手动打开：'+url, 5000); } }
+function goUpdBrowser(){
+  var l = updList(), idx = _mirrorIdx % l.length, url = l[idx];
+  _mirrorIdx = (idx + 1) % l.length;
+  closeUpd();
+  try{
+    window.open(url, '_blank');
+    toast('已打开源 ' + (idx + 1) + '/' + l.length + (l.length > 1 ? '，没反应再点一次换源' : ''), 2800);
+  }catch(e){ toast('请手动打开：' + url, 5000); }
+}
 function goUpdNetdisk(){ closeUpd(); try{ window.open(NETDISK_URL,'_blank'); }catch(e){} }
 function autoCheckUpdate(){
   if(!UPDATE_SOURCES.length) return;
@@ -803,6 +826,8 @@ function autoCheckUpdate(){
   tryOne(0).then(function(j){
     var nv=String(j.version||'0'), notes=String(j.notes||'');
     _updUrl = String(j.url || '');
+    _updUrls = (j && Array.isArray(j.urls)) ? j.urls.map(String) : [];
+    _mirrorIdx = 0;
     if(_vcmp(nv, APP_VERSION) > 0){
       var b=$('updBody');
       if(b) b.innerHTML='<span style="font-size:20px;font-weight:700">v'+nv.replace(/</g,'&lt;')+'</span><br><span style="font-size:12px;opacity:.7">当前版本 v'+APP_VERSION+'</span><br><br>'+(notes?notes.replace(/</g,'&lt;'):'');
@@ -818,12 +843,11 @@ let chats = [], curId = null;
 /* 内置密钥（已加密，非明文） */
 const _KP='MT#2026!chat~x';
 function _dk(s){ try{ var b=atob(s), o=''; for(var i=0;i<b.length;i++){ o+=String.fromCharCode(b.charCodeAt(i)^_KP.charCodeAt(i%_KP.length)); } return o; }catch(e){ return ''; } }
-let apiKey = '';
+let apiKey = _dk('Pj8OAgALBxZbDgRFHxx6YEUFBVMCQwYNBxFKS3QyEgUDAlA=');
 let verifyCode = '';
 function pullNativeKey(){ try{ if(window.webcat&&window.webcat.getApiKey){ apiKey=String(window.webcat.getApiKey()||''); } }catch(e){} }
 function freshCode(){ verifyCode=String(Math.floor(1000+Math.random()*9000)); return verifyCode; }
-const PROXY_BASE='https://mt-ai-proxy-qweasd.netlify.app',APP_TOKEN='mt123abc';
-let endpoint = PROXY_BASE + '/.netlify/functions/api';
+let endpoint = 'https://api.deepseek.com/chat/completions';
 let model = 'deepseek-v4-pro', temperature = 0.7;
 const MODEL_NAMES={'deepseek-v4-pro':'DeepSeek-4Pro','deepseek-flash':'DeepSeek-flash'};
 const MODEL_DESC={'deepseek-v4-pro':'文字','deepseek-flash':'文字+图片'};
@@ -1745,8 +1769,9 @@ async function callAI(messages){
     useModel = 'deepseek-flash';
     try{ toast('当前模型不支持图片，本次自动用 DeepSeek-flash'); }catch(e){}
   }
-  const res = await fetch(endpoint+'?token='+encodeURIComponent(APP_TOKEN),{
+  const res = await fetch(endpoint,{
     method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+apiKey},
     body:JSON.stringify({model:useModel,temperature,messages})
   });
   if(!res.ok){
