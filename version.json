@@ -1,10 +1,5 @@
 {
-  "version": "5.2.6",
+  "version": "5.2.7",
   "url": "https://raw.githubusercontent.com/qweasd-lang/mtchat1/main/app.apk",
-  "urls": [
-    "https://raw.githubusercontent.com/qweasd-lang/mtchat1/main/app.apk",
-    "https://cdn.jsdelivr.net/gh/qweasd-lang/mtchat1@main/app.apk",
-    "https://github.com/qweasd-lang/mtchat1/releases/latest/download/app.apk"
-  ],
-  "notes": "• 更新下载地址补全：主源 + jsDelivr 镜像 + Release 直链，三源可切换\n• 下载失败时可反复点「浏览器」自动换源\n• 其余同 5.2.5：气泡断行、对齐、底部工具行、Markdown"
+  "notes": "• 页面版本号与安装包对齐（5.2.7），不再误报有新版本\n• AI 请求走 Netlify 代理，包内不再内嵌 Key\n• 手机号 11 位 + 动态验证码登录\n• 气泡断行、对齐与底部工具行修复"
 }
