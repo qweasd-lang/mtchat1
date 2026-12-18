@@ -773,7 +773,7 @@ setVH();
 
 /* ========== 状态 ========== */
 const STORAGE_KEY = 'mt_chats_v1';
-var APP_VERSION = '5.2.11';
+var APP_VERSION = '5.2.12';
 const APP_FALLBACK_URL = 'https://qweasd-lang.github.io/mtchat1/app.apk';
 let _updUrl = '';
 const UPDATE_SOURCES = ['https://raw.githubusercontent.com/qweasd-lang/mtchat1/main/version.json','https://cdn.jsdelivr.net/gh/qweasd-lang/mtchat1@main/version.json'];
@@ -842,7 +842,7 @@ const _KP='MT#2026!chat~x';
 function _dk(s){ try{ var b=atob(s), o=''; for(var i=0;i<b.length;i++){ o+=String.fromCharCode(b.charCodeAt(i)^_KP.charCodeAt(i%_KP.length)); } return o; }catch(e){ return ''; } }
 let apiKey = '';
 let verifyCode = '';
-function pullNativeKey(){ try{ if(window.webcat&&window.webcat.getApiKey){ apiKey=String(window.webcat.getApiKey()||''); } }catch(e){} }
+function pullNativeKey(){ try{ if(window.client&&window.client.getApiKey){ apiKey=String(window.client.getApiKey()||''); } }catch(e){} }
 function freshCode(){ verifyCode=String(Math.floor(1000+Math.random()*9000)); return verifyCode; }
 const PROXY_BASE='https://mt-ai-proxy-qweasd.netlify.app',APP_TOKEN='mt123abc';
 let endpoint = PROXY_BASE + '/.netlify/functions/api';
@@ -1824,7 +1824,7 @@ function autoGrow(ta){ ta.style.height='auto'; ta.style.height=Math.min(ta.scrol
 function onFile(file){ if(!file) return; toast('文件功能已移除'); }
 function openLink(url){
   try{ var w = window.open(url, '_blank'); if(w) return; }catch(e){}
-  try{ if(window.webcat && typeof webcat.openApp==='function'){ webcat.openApp(url); return; } }catch(e){}
+  try{ if(window.client && typeof client.openApp==='function'){ client.openApp(url); return; } }catch(e){}
   try{ copyText(url); toast('链接已复制', 1800); }catch(e){}
 }
 function richInline(bubble, txt){
