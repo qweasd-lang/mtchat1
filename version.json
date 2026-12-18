@@ -1,5 +1,10 @@
 {
-  "version": "5.2.9",
+  "version": "5.2.10",
   "url": "https://qweasd-lang.github.io/mtchat1/app.apk",
-  "notes": "• 登录恢复手机号验证码（本地校验）\n• 界面与逻辑在本地，仅 API 与 Key 在服务器\n• 修复登录输入框无法输入\n• 国内直连，无需代理"
+  "urls": {
+    "android": "https://qweasd-lang.github.io/mtchat1/app.apk",
+    "windows": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.10/mtchat-windows-5.2.10-setup.exe",
+    "linux": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.10/mtchat_5.2.10_amd64.deb"
+  },
+  "notes": "• 更新下载按平台区分：安卓 APK / Windows 安装包 / Linux deb\n• 界面文案抽离到 ui-text.js\n• 移除网盘更新入口\n• 发图后自动清空图片预览"
 }
