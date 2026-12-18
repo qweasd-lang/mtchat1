@@ -1,10 +1,10 @@
 {
-  "version": "5.2.11",
+  "version": "5.2.12",
   "url": "https://qweasd-lang.github.io/mtchat1/app.apk",
   "urls": {
     "android": "https://qweasd-lang.github.io/mtchat1/app.apk",
-    "windows": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.11/mtchat-windows-5.2.11-setup.exe",
-    "linux": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.11/mtchat_5.2.11_amd64.deb"
+    "windows": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.12/mtchat-windows-5.2.12-setup.exe",
+    "linux": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.12/mtchat_5.2.12_amd64.deb"
   },
-  "notes": "• 更新弹窗去掉「浏览器」按钮，只留「稍后 / 下载更新」\n• 下载地址按平台区分：安卓 APK / Windows 安装包 / Linux deb"
+  "notes": "• webcat 全面改名为 client（资源目录、dex 字符串、JS 桥接）\n• 更新弹窗只留「稍后 / 下载更新」\n• 下载地址按平台区分"
 }
