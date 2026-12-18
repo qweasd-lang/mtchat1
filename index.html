@@ -653,7 +653,6 @@ body{
     <div id="updBody" style="font-size:14px;line-height:1.8;margin:8px 0 0;word-break:break-word"></div>
     <div class="row" style="margin-top:16px">
       <button class="btn ghost" onclick="closeUpd()" data-t="k66"></button>
-      <button class="btn ghost" onclick="goUpdBrowser()" style="flex:0 0 34%" data-t="k67"></button>
       <button class="btn pri" onclick="goUpd()" data-t="k68"></button>
     </div>
   </div>
@@ -774,7 +773,7 @@ setVH();
 
 /* ========== 状态 ========== */
 const STORAGE_KEY = 'mt_chats_v1';
-var APP_VERSION = '5.2.10';
+var APP_VERSION = '5.2.11';
 const APP_FALLBACK_URL = 'https://qweasd-lang.github.io/mtchat1/app.apk';
 let _updUrl = '';
 const UPDATE_SOURCES = ['https://raw.githubusercontent.com/qweasd-lang/mtchat1/main/version.json','https://cdn.jsdelivr.net/gh/qweasd-lang/mtchat1@main/version.json'];
@@ -816,7 +815,6 @@ function goUpd(){
     try{ window.open(url, '_blank'); }catch(e2){ toast('请手动打开：' + url, 5000); }
   }
 }
-function goUpdBrowser(){ var url = _updUrl || APP_FALLBACK_URL; closeUpd(); try{ window.open(url,'_blank'); }catch(e){ toast('请手动打开：'+url, 5000); } }
 function autoCheckUpdate(){
   if(!UPDATE_SOURCES.length) return;
   function tryOne(i){
