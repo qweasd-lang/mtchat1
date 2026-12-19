@@ -1,10 +1,10 @@
 {
-  "version": "5.2.12",
+  "version": "5.2.14",
   "url": "https://qweasd-lang.github.io/mtchat1/app.apk",
   "urls": {
     "android": "https://qweasd-lang.github.io/mtchat1/app.apk",
-    "windows": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.12/mtchat-windows-5.2.12-setup.exe",
-    "linux": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.12/mtchat_5.2.12_amd64.deb"
+    "windows": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.14/mtchat-windows-5.2.14-setup.exe",
+    "linux": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.14/mtchat_5.2.14_amd64.deb"
   },
-  "notes": "• webcat 全面改名为 client（资源目录、dex 字符串、JS 桥接）\n• 更新弹窗只留「稍后 / 下载更新」\n• 下载地址按平台区分"
+  "notes": "• 文字全部抽到 text.akw，html 只保留结构与图形\n• 二维码以 base64 内嵌在 html，删除外部 png\n• 修复 dex 校验和导致的启动闪退\n• 更新弹窗只留「稍后 / 下载更新」"
 }
