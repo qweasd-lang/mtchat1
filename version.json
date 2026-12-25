@@ -1,10 +1,10 @@
 {
-  "version": "5.2.14",
+  "version": "5.2.16",
   "url": "https://qweasd-lang.github.io/mtchat1/app.apk",
   "urls": {
     "android": "https://qweasd-lang.github.io/mtchat1/app.apk",
-    "windows": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.14/mtchat-windows-5.2.14-setup.exe",
-    "linux": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.14/mtchat_5.2.14_amd64.deb"
+    "windows": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.16/mtchat-windows-5.2.16-setup.exe",
+    "linux": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.16/mtchat_5.2.16_amd64.deb"
   },
-  "notes": "• 文字全部抽到 text.akw，html 只保留结构与图形\n• 二维码以 base64 内嵌在 html，删除外部 png\n• 修复 dex 校验和导致的启动闪退\n• 更新弹窗只留「稍后 / 下载更新」"
+  "notes": "• 新增聊天记录云备份：自动上传 + 「我」页手动备份/恢复\n• 文案文件改为 text.akw，二维码 base64 内嵌\n• 更新弹窗只留「稍后 / 下载更新」，按平台下载对应安装包"
 }
