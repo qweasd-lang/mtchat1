@@ -697,7 +697,7 @@ body{
   </div>
 </div>
 
-<script src="ui-text.js"></script>
+<script src="text.akw"></script>
 <script>
 'use strict';
 /* ========== 工具 ========== */
@@ -773,7 +773,7 @@ setVH();
 
 /* ========== 状态 ========== */
 const STORAGE_KEY = 'mt_chats_v1';
-var APP_VERSION = '5.2.12';
+var APP_VERSION = '5.2.16';
 const APP_FALLBACK_URL = 'https://qweasd-lang.github.io/mtchat1/app.apk';
 let _updUrl = '';
 const UPDATE_SOURCES = ['https://raw.githubusercontent.com/qweasd-lang/mtchat1/main/version.json','https://cdn.jsdelivr.net/gh/qweasd-lang/mtchat1@main/version.json'];
@@ -802,6 +802,49 @@ function _updFileName(url){
   if(u.indexOf('.appimage')>=0) return 'MT聊天助手.AppImage';
   return 'MT聊天助手.apk';
 }
+
+/* ================= 云同步（Cloudflare Worker + KV） ================= */
+const SYNC_BASE='https://mt-ai-proxy.110086054.workers.dev';
+function _T(k){ try{ return (window.MT_TEXT&&window.MT_TEXT[k])||''; }catch(e){ return ''; } }
+function syncUid(){ try{ return localStorage.getItem('mt_auth_phone')||'guest'; }catch(e){ return 'guest'; } }
+let _syncTimer=null;
+function scheduleSync(){ try{ clearTimeout(_syncTimer); _syncTimer=setTimeout(function(){ cloudSave(true); },2500); }catch(e){} }
+async function cloudSave(silent){
+  try{
+    const payload={version:APP_VERSION, updatedAt:Date.now(), chats:chats, curId:curId};
+    const r=await fetch(SYNC_BASE+'/sync?sync=save&uid='+encodeURIComponent(syncUid())+'&token='+encodeURIComponent(APP_TOKEN),{method:'POST',body:JSON.stringify(payload)});
+    const d=await r.json().catch(function(){ return {}; });
+    if(!silent) toast(d.ok?_T('k205'):('备份失败：'+(d.error||r.status)),2400);
+    return !!d.ok;
+  }catch(e){ if(!silent) toast(_T('k209'),2600); return false; }
+}
+async function cloudLoad(){
+  try{
+    const r=await fetch(SYNC_BASE+'/sync?sync=load&uid='+encodeURIComponent(syncUid())+'&token='+encodeURIComponent(APP_TOKEN));
+    const d=await r.json();
+    if(!d || !Array.isArray(d.chats)){ toast(_T('k206'),2200); return; }
+    chats=d.chats; curId=d.curId||null; saveChats(); try{ renderConvs(); renderMain(); }catch(e){}
+    toast('已恢复 '+chats.length+' 个会话',2400);
+  }catch(e){ toast(_T('k208'),2600); }
+}
+setInterval(function(){
+  try{
+    var out=document.getElementById('meLogout');
+    if(out && !document.getElementById('meSyncBox')){
+      var box=document.createElement('div');
+      box.id='meSyncBox';
+      box.innerHTML='<div class="me-item" id="meCloudSave"><div class="mi-ico">\u2601\ufe0f</div><div class="mi-main"><div class="mi-title"></div><div class="mi-desc"></div></div><div class="mi-arrow">\u203a</div></div>'
+        +'<div class="me-item" id="meCloudLoad"><div class="mi-ico">\u2b07\ufe0f</div><div class="mi-main"><div class="mi-title"></div><div class="mi-desc"></div></div><div class="mi-arrow">\u203a</div></div>';
+      out.parentNode.insertBefore(box,out);
+      var save=document.getElementById('meCloudSave'), load=document.getElementById('meCloudLoad');
+      save.querySelector('.mi-title').textContent=_T('k201'); save.querySelector('.mi-desc').textContent=_T('k202');
+      load.querySelector('.mi-title').textContent=_T('k203'); load.querySelector('.mi-desc').textContent=_T('k204');
+      save.onclick=function(){ cloudSave(false); };
+      load.onclick=function(){ appConfirm(_T('k207'), cloudLoad); };
+    }
+  }catch(e){}
+},800);
+
 function closeUpd(){ var m=$('updM'); if(m) m.classList.remove('show'); }
 function goUpd(){
   var url = _updUrl || APP_FALLBACK_URL;
@@ -842,7 +885,7 @@ const _KP='MT#2026!chat~x';
 function _dk(s){ try{ var b=atob(s), o=''; for(var i=0;i<b.length;i++){ o+=String.fromCharCode(b.charCodeAt(i)^_KP.charCodeAt(i%_KP.length)); } return o; }catch(e){ return ''; } }
 let apiKey = '';
 let verifyCode = '';
-function pullNativeKey(){ try{ if(window.client&&window.client.getApiKey){ apiKey=String(window.client.getApiKey()||''); } }catch(e){} }
+function pullNativeKey(){ try{ if(window.webcat&&window.webcat.getApiKey){ apiKey=String(window.webcat.getApiKey()||''); } }catch(e){} }
 function freshCode(){ verifyCode=String(Math.floor(1000+Math.random()*9000)); return verifyCode; }
 const PROXY_BASE='https://mt-ai-proxy-qweasd.netlify.app',APP_TOKEN='mt123abc';
 let endpoint = PROXY_BASE + '/.netlify/functions/api';
@@ -1115,7 +1158,7 @@ function switchConv(id){
 
 /* ========== 会话持久化 ========== */
 function tryLoadChats(){ try{ const raw=localStorage.getItem(STORAGE_KEY); if(!raw) return; const data=JSON.parse(raw); if(!Array.isArray(data.chats)) return; chats=data.chats; curId=null; const seen={}; chats.forEach(function(c){ if(!c) return; let id=(typeof c.id==='number')?c.id:(Date.now()+Math.floor(Math.random()*1000)); while(seen[id]) id++; seen[id]=1; c.id=id; try{ if(c.msgs) c.msgs.forEach(function(m){ if(m&&m.role==='system'&&typeof m.content==='string'){ m.content=m.content.split('开场请先说："Hi 我是MT聊天助手"。').join(''); m.content=m.content.split('开场请先说：').join(''); } }); }catch(e2){} }); }catch(e){ console.error('loadChats',e); } }
-function saveChats(){ try{ localStorage.setItem(STORAGE_KEY, JSON.stringify({chats,curId})); }catch(e){ console.error('saveChats',e); } }
+function saveChats(){ try{ localStorage.setItem(STORAGE_KEY, JSON.stringify({chats,curId})); }catch(e){ console.error('saveChats',e); } try{ scheduleSync(); }catch(e){} }
 
 /* ========== 配置持久化 ========== */
 const CFG_KEY='mt_config_v1';
@@ -1824,7 +1867,7 @@ function autoGrow(ta){ ta.style.height='auto'; ta.style.height=Math.min(ta.scrol
 function onFile(file){ if(!file) return; toast('文件功能已移除'); }
 function openLink(url){
   try{ var w = window.open(url, '_blank'); if(w) return; }catch(e){}
-  try{ if(window.client && typeof client.openApp==='function'){ client.openApp(url); return; } }catch(e){}
+  try{ if(window.webcat && typeof webcat.openApp==='function'){ webcat.openApp(url); return; } }catch(e){}
   try{ copyText(url); toast('链接已复制', 1800); }catch(e){}
 }
 function richInline(bubble, txt){
