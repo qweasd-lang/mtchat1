@@ -1,10 +1,10 @@
 {
-  "version": "5.2.16",
+  "version": "5.2.17",
   "url": "https://qweasd-lang.github.io/mtchat1/app.apk",
   "urls": {
     "android": "https://qweasd-lang.github.io/mtchat1/app.apk",
-    "windows": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.16/mtchat-windows-5.2.16-setup.exe",
-    "linux": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.16/mtchat_5.2.16_amd64.deb"
+    "windows": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.17/mtchat-windows-5.2.17-setup.exe",
+    "linux": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.17/mtchat_5.2.17_amd64.deb"
   },
-  "notes": "• 新增聊天记录云备份：自动上传 + 「我」页手动备份/恢复\n• 文案文件改为 text.akw，二维码 base64 内嵌\n• 更新弹窗只留「稍后 / 下载更新」，按平台下载对应安装包"
+  "notes": "• 修复「从云端恢复」后界面不刷新：恢复后自动切到消息页并打开第一个会话\n• 其余同 5.2.16"
 }
