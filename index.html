@@ -773,7 +773,7 @@ setVH();
 
 /* ========== 状态 ========== */
 const STORAGE_KEY = 'mt_chats_v1';
-var APP_VERSION = '5.2.16';
+var APP_VERSION = '5.2.17';
 const APP_FALLBACK_URL = 'https://qweasd-lang.github.io/mtchat1/app.apk';
 let _updUrl = '';
 const UPDATE_SOURCES = ['https://raw.githubusercontent.com/qweasd-lang/mtchat1/main/version.json','https://cdn.jsdelivr.net/gh/qweasd-lang/mtchat1@main/version.json'];
@@ -823,7 +823,13 @@ async function cloudLoad(){
     const r=await fetch(SYNC_BASE+'/sync?sync=load&uid='+encodeURIComponent(syncUid())+'&token='+encodeURIComponent(APP_TOKEN));
     const d=await r.json();
     if(!d || !Array.isArray(d.chats)){ toast(_T('k206'),2200); return; }
-    chats=d.chats; curId=d.curId||null; saveChats(); try{ renderConvs(); renderMain(); }catch(e){}
+    chats=d.chats; curId=d.curId||null;
+    if(!curId && chats.length) curId=chats[0].id;
+    try{ saveChats(); }catch(e){}
+    try{ switchTab('msg'); }catch(e){}
+    try{ renderConvs(); }catch(e){}
+    try{ if(curId) switchConv(curId); else renderMain(); }catch(e){}
+    try{ renderMain(); }catch(e){}
     toast('已恢复 '+chats.length+' 个会话',2400);
   }catch(e){ toast(_T('k208'),2600); }
 }
