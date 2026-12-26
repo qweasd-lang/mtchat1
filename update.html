@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<title>MT聊天助手 · 自动更新</title>
+<style>
+:root{--bg:#0b1020;--card:#151b2f;--line:rgba(120,140,190,.28);--txt:#dbe6ff;--dim:#8a97b5;--pri:#4f8bff}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:22px;overflow-x:hidden;
+  background:radial-gradient(circle at 50% 0,#17224a,#0b1020 62%);color:var(--txt);
+  font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+body::before{content:"";position:fixed;inset:-40%;pointer-events:none;
+  background-image:linear-gradient(rgba(79,139,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(79,139,255,.07) 1px,transparent 1px);
+  background-size:38px 38px;animation:grid 16s linear infinite}
+@keyframes grid{from{transform:translateY(0)}to{transform:translateY(38px)}}
+.wrap{position:relative;width:100%;max-width:400px}
+.card{background:rgba(21,27,47,.94);border:1px solid var(--line);border-radius:20px;padding:24px 20px;
+  box-shadow:0 20px 60px rgba(0,0,0,.55);text-align:center}
+.logo{width:64px;height:64px;border-radius:18px;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:26px;letter-spacing:1px;color:#fff;background:linear-gradient(135deg,#7a5cff,#a86bff);
+  box-shadow:0 0 26px rgba(122,92,255,.55)}
+h1{font-size:19px;margin:0 0 4px;letter-spacing:.5px}
+.sub{color:var(--dim);font-size:12.5px}
+.ver{margin:16px 0 2px;font-size:13px;color:var(--dim)}
+.notes{text-align:left;white-space:pre-wrap;font-size:13px;line-height:1.75;color:#c7d3ec;margin-top:12px;
+  background:rgba(79,139,255,.08);border:1px solid rgba(79,139,255,.22);border-radius:12px;padding:12px;
+  max-height:150px;overflow:auto}
+.bar{height:8px;border-radius:99px;background:rgba(255,255,255,.09);overflow:hidden;margin-top:16px}
+.bar i{display:block;height:100%;width:0;border-radius:99px;transition:width .18s;
+  background:linear-gradient(90deg,#4f8bff,#7a5cff,#00d4ff);box-shadow:0 0 14px rgba(79,139,255,.85)}
+.stat{margin-top:8px;font-size:12.5px;color:var(--dim)}
+.btn{display:block;width:100%;margin-top:14px;padding:14px;border:0;border-radius:13px;font:inherit;font-weight:700;
+  color:#fff;background:linear-gradient(135deg,#4f8bff,#7a5cff);box-shadow:0 10px 26px rgba(79,139,255,.35);cursor:pointer}
+.btn:active{transform:scale(.985)}
+.ghost{background:transparent;border:1px solid var(--line);color:var(--dim);font-weight:500;box-shadow:none}
+.tip{margin-top:14px;font-size:12.5px;color:#8a97b5;line-height:1.8;text-align:left}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#3ddc84;margin-right:6px;
+  box-shadow:0 0 8px #3ddc84}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div class="logo">MT</div>
+    <h1>MT聊天助手</h1>
+    <div class="sub" id="sub">正在检测最新版本…</div>
+    <div class="ver" id="ver"></div>
+    <div class="notes" id="notes" style="display:none"></div>
+    <div class="bar"><i id="fill"></i></div>
+    <div class="stat" id="stat">准备中…</div>
+    <button class="btn" id="btnMain">开始下载</button>
+    <button class="btn ghost" id="btnCopy">复制下载链接</button>
+    <div class="tip" id="tip">打开后自动下载最新安装包，下载完成后在通知栏点安装即可覆盖升级（签名一致，聊天记录不会丢）。</div>
+  </div>
+</div>
+<script>
+(function(){
+  var SOURCES=[
+    'https://qweasd-lang.github.io/mtchat1/version.json',
+    'https://raw.githubusercontent.com/qweasd-lang/mtchat1/main/version.json',
+    'https://cdn.jsdelivr.net/gh/qweasd-lang/mtchat1@main/version.json'
+  ];
+  var FALLBACK={version:'5.2.20',url:'https://qweasd-lang.github.io/mtchat1/app.apk',urls:{}};
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s==null?'':s).replace(/[<>&]/g,function(c){ return {'<':'&lt;','>':'&gt;','&':'&amp;'}[c]; }); }
+
+  function plat(){
+    var ua=(navigator.userAgent||'').toLowerCase();
+    if(ua.indexOf('android')>=0) return 'android';
+    if(ua.indexOf('windows')>=0) return 'windows';
+    if(ua.indexOf('linux')>=0) return 'linux';
+    if(ua.indexOf('iphone')>=0||ua.indexOf('ipad')>=0||ua.indexOf('mac os')>=0) return 'ios';
+    return 'android';
+  }
+  var P=plat(), curUrl='', curName='', curVer='', busy=false, blobUrl='';
+
+  function pickUrl(j){
+    j=j||{};
+    if(j.urls && j.urls[P]) return String(j.urls[P]);
+    if(j.urls && j.urls.android) return String(j.urls.android);
+    return String(j.url||'');
+  }
+  function fileName(v,url){
+    var u=String(url).toLowerCase();
+    if(u.indexOf('.exe')>=0) return 'MT聊天助手-'+v+'-setup.exe';
+    if(u.indexOf('.deb')>=0) return 'mtchat_'+v+'_amd64.deb';
+    if(u.indexOf('.appimage')>=0) return 'MT聊天助手-'+v+'.AppImage';
+    return 'MT聊天助手-'+v+'.apk';
+  }
+  function setStat(t){ $('stat').textContent=t; }
+  function setFill(p){ $('fill').style.width=Math.max(0,Math.min(1,p))*100+'%'; }
+
+  function jget(url,ms){
+    return new Promise(function(res,rej){
+      var c=(window.AbortController?new AbortController():null);
+      var t=setTimeout(function(){ try{ c&&c.abort(); }catch(e){} rej(new Error('timeout')); },ms||8000);
+      fetch(url,{cache:'no-store',signal:c?c.signal:undefined}).then(function(r){
+        clearTimeout(t);
+        if(!r.ok) throw new Error('HTTP '+r.status);
+        return r.json();
+      }).then(res).catch(function(e){ clearTimeout(t); rej(e); });
+    });
+  }
+  function loadVersion(){
+    var i=0;
+    function next(){
+      if(i>=SOURCES.length) return Promise.reject(new Error('no source'));
+      var base=SOURCES[i++];
+      var u=base+(base.indexOf('?')>=0?'&':'?')+'t='+Date.now();
+      return jget(u,8000).then(function(j){
+        if(!j||!j.version) throw new Error('bad json');
+        return j;
+      }).catch(next);
+    }
+    return next();
+  }
+
+  function anchorHref(href,name){
+    var a=document.createElement('a');
+    a.href=href; a.download=name; a.rel='noopener';
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+
+  function readLast(){
+    try{ var d=JSON.parse(localStorage.getItem('mt_upd_v')||'null'); return d&&d.v?d:null; }catch(e){ return null; }
+  }
+  function saveLast(){
+    try{ localStorage.setItem('mt_upd_v',JSON.stringify({v:curVer,t:Date.now()})); }catch(e){}
+  }
+
+  async function streamDownload(url,name){
+    var r;
+    try{ r=await fetch(url,{cache:'no-store'}); }catch(e){ return false; }
+    if(!r.ok) return false;
+    if(!r.body||!r.body.getReader) return false;
+    var total=parseInt(r.headers.get('content-length')||'0',10);
+    var reader=r.body.getReader(), chunks=[], got=0;
+    while(true){
+      var res=await reader.read();
+      if(res.done) break;
+      chunks.push(res.value); got+=res.value.length;
+      if(total>0){
+        setFill(got/total*0.98);
+        setStat('正在下载 '+(got/1048576).toFixed(2)+' MB / '+(total/1048576).toFixed(2)+' MB（'+Math.round(got/total*100)+'%）');
+      } else {
+        setStat('正在下载 '+(got/1048576).toFixed(2)+' MB');
+      }
+    }
+    if(got<1024) return false;
+    var blob=new Blob(chunks,{type:'application/vnd.android.package-archive'});
+    try{ blobUrl=URL.createObjectURL(blob); anchorHref(blobUrl,name); }catch(e){ return false; }
+    setFill(1);
+    return true;
+  }
+
+  async function download(){
+    if(busy||!curUrl) return;
+    busy=true; blobUrl=''; setFill(0);
+    $('btnMain').textContent='下载中…';
+    var ok=false;
+
+    if(P==='android'){
+      setStat('正在连接下载源…');
+      try{ ok=await streamDownload(curUrl,curName); }catch(e){ ok=false; }
+    }
+    if(!ok){
+      setStat('正在启动浏览器下载…');
+      try{ anchorHref(curUrl,curName); ok=true; setFill(1); }catch(e){ setStat('启动下载失败，请点下方按钮重试'); }
+    }
+    busy=false;
+    $('btnMain').textContent= ok? '重新下载' : '重试下载';
+    if(ok){
+      saveLast();
+      setStat(P==='android'? '已开始下载 · 完成后在通知栏点安装' : '已开始下载 · 下载完成后运行安装');
+      $('tip').innerHTML='<span class="dot"></span>'+(P==='android'
+        ? '下载完成后在通知栏（或浏览器「下载」）里点安装包安装。覆盖安装即可，签名一致，聊天记录不会丢。'
+        : '下载完成后双击运行安装包即可覆盖升级。');
+    }
+  }
+
+  function start(j,offline){
+    curVer=String(j.version||FALLBACK.version);
+    curUrl=pickUrl(j)||FALLBACK.url;
+    curName=fileName(curVer,curUrl);
+
+    var last=readLast();
+    $('sub').innerHTML= offline? '版本服务器连接失败，使用默认下载地址' :
+      (last&&last.v===curVer? '已是最新版本，仍可重新下载' : '发现可用更新');
+    $('ver').innerHTML='最新版本 <b style="color:#fff">v'+esc(curVer)+'</b>'+
+      (last? '　·　上次下载 v'+esc(last.v) : '')+
+      (P==='android'? '' : '　·　'+esc(P));
+
+    if(j.notes && String(j.notes).trim()){
+      $('notes').style.display='block';
+      $('notes').textContent=String(j.notes);
+    }
+    $('btnMain').textContent='开始下载';
+    setTimeout(download,120);
+  }
+
+  $('btnMain').onclick=function(){
+    if(blobUrl){ try{ anchorHref(blobUrl,curName); setStat('已开始下载 · 完成后在通知栏点安装'); return; }catch(e){} }
+    download();
+  };
+  $('btnCopy').onclick=function(){
+    var u=curUrl||FALLBACK.url;
+    var done=function(){ setStat('已复制下载链接'); };
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(u).then(done).catch(function(){ prompt('复制下载链接',u); });
+    } else { prompt('复制下载链接',u); }
+  };
+
+  if(P==='ios'){
+    $('sub').textContent='iOS 暂不支持';
+    $('stat').textContent='请在安卓手机或电脑上打开本页面';
+    $('btnMain').style.display='none';
+    $('btnCopy').style.display='none';
+    return;
+  }
+
+  loadVersion().then(function(j){ start(j,false); }).catch(function(){ start(FALLBACK,true); });
+})();
+</script>
+</body>
+</html>
