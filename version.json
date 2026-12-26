@@ -3,8 +3,8 @@
   "url": "https://qweasd-lang.github.io/mtchat1/app.apk",
   "urls": {
     "android": "https://qweasd-lang.github.io/mtchat1/app.apk",
-    "windows": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.18/mtchat-windows-5.2.18-setup.exe",
-    "linux": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.18/mtchat_5.2.18_amd64.deb"
+    "windows": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.20/mtchat-windows-5.2.20-setup.exe",
+    "linux": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.20/mtchat_5.2.20_amd64.deb"
   },
-  "notes": "• 修复设置里「温度」三个预设按钮没有文字\n• 其余同 5.2.19（本机优先备份）"
+  "notes": "• 修复设置里「温度」三个预设按钮没有文字\n• 四端同步 5.2.20"
 }
