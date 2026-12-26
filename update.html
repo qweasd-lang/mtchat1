@@ -10,7 +10,7 @@
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:22px;overflow-x:hidden;
   background:radial-gradient(circle at 50% 0,#17224a,#0b1020 62%);color:var(--txt);
-  font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+  font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent}
 body::before{content:"";position:fixed;inset:-40%;pointer-events:none;
   background-image:linear-gradient(rgba(79,139,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(79,139,255,.07) 1px,transparent 1px);
   background-size:38px 38px;animation:grid 16s linear infinite}
@@ -30,14 +30,31 @@ h1{font-size:19px;margin:0 0 4px;letter-spacing:.5px}
 .bar{height:8px;border-radius:99px;background:rgba(255,255,255,.09);overflow:hidden;margin-top:16px}
 .bar i{display:block;height:100%;width:0;border-radius:99px;transition:width .18s;
   background:linear-gradient(90deg,#4f8bff,#7a5cff,#00d4ff);box-shadow:0 0 14px rgba(79,139,255,.85)}
-.stat{margin-top:8px;font-size:12.5px;color:var(--dim)}
-.btn{display:block;width:100%;margin-top:14px;padding:14px;border:0;border-radius:13px;font:inherit;font-weight:700;
-  color:#fff;background:linear-gradient(135deg,#4f8bff,#7a5cff);box-shadow:0 10px 26px rgba(79,139,255,.35);cursor:pointer}
-.btn:active{transform:scale(.985)}
-.ghost{background:transparent;border:1px solid var(--line);color:var(--dim);font-weight:500;box-shadow:none}
+.bar.done i{animation:done 1.6s ease-out 1}
+@keyframes done{0%{filter:brightness(1.9)}100%{filter:brightness(1)}}
+.stat{margin-top:8px;font-size:12.5px;color:var(--dim);transition:color .18s}
+.btn{position:relative;overflow:hidden;display:block;width:100%;margin-top:14px;padding:14px;border:0;border-radius:13px;
+  font:inherit;font-weight:700;color:#fff;background:linear-gradient(135deg,#4f8bff,#7a5cff);
+  box-shadow:0 10px 26px rgba(79,139,255,.35);cursor:pointer;user-select:none;-webkit-user-select:none;
+  transition:transform .12s cubic-bezier(.3,1.4,.5,1),box-shadow .2s ease,filter .2s ease,background .2s ease,color .2s ease,border-color .2s ease}
+.btn:active{transform:scale(.955);filter:brightness(1.18);box-shadow:0 4px 14px rgba(79,139,255,.55)}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--dim);font-weight:500;box-shadow:none}
+.btn.ghost:active{background:rgba(79,139,255,.16);border-color:rgba(79,139,255,.65);color:#dbe6ff;box-shadow:inset 0 0 18px rgba(79,139,255,.22)}
+.btn[disabled]{opacity:.55;filter:grayscale(.4)}
+.btn .rip{position:absolute;border-radius:50%;transform:scale(0);background:rgba(255,255,255,.42);
+  pointer-events:none;animation:rip .55s ease-out forwards}
+.btn.ghost .rip{background:rgba(79,139,255,.35)}
+@keyframes rip{to{transform:scale(2.6);opacity:0}}
+.btn .lbl{position:relative;z-index:1;display:inline-block;transition:transform .12s}
+.btn:active .lbl{transform:scale(.98)}
 .tip{margin-top:14px;font-size:12.5px;color:#8a97b5;line-height:1.8;text-align:left}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#3ddc84;margin-right:6px;
-  box-shadow:0 0 8px #3ddc84}
+  box-shadow:0 0 8px #3ddc84;animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.8)}}
+#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,18px);opacity:0;pointer-events:none;
+  background:rgba(30,38,62,.96);border:1px solid rgba(79,139,255,.45);color:#dbe6ff;font-size:13px;
+  padding:10px 16px;border-radius:99px;box-shadow:0 10px 30px rgba(0,0,0,.5);transition:opacity .22s,transform .22s;z-index:99}
+#toast.show{opacity:1;transform:translate(-50%,0)}
 </style>
 </head>
 <body>
@@ -48,13 +65,14 @@ h1{font-size:19px;margin:0 0 4px;letter-spacing:.5px}
     <div class="sub" id="sub">正在检测最新版本…</div>
     <div class="ver" id="ver"></div>
     <div class="notes" id="notes" style="display:none"></div>
-    <div class="bar"><i id="fill"></i></div>
+    <div class="bar" id="bar"><i id="fill"></i></div>
     <div class="stat" id="stat">准备中…</div>
-    <button class="btn" id="btnMain">开始下载</button>
-    <button class="btn ghost" id="btnCopy">复制下载链接</button>
+    <button class="btn" id="btnMain"><span class="lbl">开始下载</span></button>
+    <button class="btn ghost" id="btnCopy"><span class="lbl">复制下载链接</span></button>
     <div class="tip" id="tip">打开后自动下载最新安装包，下载完成后在通知栏点安装即可覆盖升级（签名一致，聊天记录不会丢）。</div>
   </div>
 </div>
+<div id="toast"></div>
 <script>
 (function(){
   var SOURCES=[
@@ -65,6 +83,35 @@ h1{font-size:19px;margin:0 0 4px;letter-spacing:.5px}
   var FALLBACK={version:'5.2.20',url:'https://qweasd-lang.github.io/mtchat1/app.apk',urls:{}};
   function $(id){ return document.getElementById(id); }
   function esc(s){ return String(s==null?'':s).replace(/[<>&]/g,function(c){ return {'<':'&lt;','>':'&gt;','&':'&amp;'}[c]; }); }
+
+  /* ===== 点击反馈 ===== */
+  var toastTimer=null;
+  function toast(msg,ms){
+    var t=$('toast'); if(!t) return;
+    t.textContent=msg; t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(function(){ t.classList.remove('show'); }, ms||1400);
+  }
+  function buzz(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms||12); }catch(e){} }
+  function ripple(btn,x,y){
+    if(!btn||btn.disabled) return;
+    var r=document.createElement('span'); r.className='rip';
+    var rect=btn.getBoundingClientRect();
+    var size=Math.max(rect.width,rect.height)*0.9;
+    r.style.width=r.style.height=size+'px';
+    r.style.left=((x==null? rect.width/2 : x-rect.left)-size/2)+'px';
+    r.style.top=((y==null? rect.height/2 : y-rect.top)-size/2)+'px';
+    btn.appendChild(r);
+    setTimeout(function(){ try{ r.remove(); }catch(e){} },600);
+  }
+  function bindFeedback(btn){
+    if(!btn) return;
+    btn.addEventListener('pointerdown',function(e){
+      buzz(12);
+      ripple(btn,e.clientX,e.clientY);
+    });
+    btn.addEventListener('click',function(){ buzz(8); });
+  }
 
   function plat(){
     var ua=(navigator.userAgent||'').toLowerCase();
@@ -91,6 +138,7 @@ h1{font-size:19px;margin:0 0 4px;letter-spacing:.5px}
   }
   function setStat(t){ $('stat').textContent=t; }
   function setFill(p){ $('fill').style.width=Math.max(0,Math.min(1,p))*100+'%'; }
+  function setBtn(txt){ var l=$('btnMain').querySelector('.lbl'); if(l) l.textContent=txt; }
 
   function jget(url,ms){
     return new Promise(function(res,rej){
@@ -155,10 +203,13 @@ h1{font-size:19px;margin:0 0 4px;letter-spacing:.5px}
     return true;
   }
 
-  async function download(){
+  async function download(manual){
     if(busy||!curUrl) return;
     busy=true; blobUrl=''; setFill(0);
-    $('btnMain').textContent='下载中…';
+    $('bar').classList.remove('done');
+    setBtn('下载中…');
+    $('btnMain').disabled=true;
+    if(manual) toast('开始下载 v'+curVer+'…');
     var ok=false;
 
     if(P==='android'){
@@ -170,10 +221,13 @@ h1{font-size:19px;margin:0 0 4px;letter-spacing:.5px}
       try{ anchorHref(curUrl,curName); ok=true; setFill(1); }catch(e){ setStat('启动下载失败，请点下方按钮重试'); }
     }
     busy=false;
-    $('btnMain').textContent= ok? '重新下载' : '重试下载';
+    $('btnMain').disabled=false;
+    setBtn(ok? '重新下载' : '重试下载');
     if(ok){
       saveLast();
+      $('bar').classList.add('done');
       setStat(P==='android'? '已开始下载 · 完成后在通知栏点安装' : '已开始下载 · 下载完成后运行安装');
+      toast(manual? '已重新开始下载' : '已自动开始下载',1600);
       $('tip').innerHTML='<span class="dot"></span>'+(P==='android'
         ? '下载完成后在通知栏（或浏览器「下载」）里点安装包安装。覆盖安装即可，签名一致，聊天记录不会丢。'
         : '下载完成后双击运行安装包即可覆盖升级。');
@@ -196,21 +250,31 @@ h1{font-size:19px;margin:0 0 4px;letter-spacing:.5px}
       $('notes').style.display='block';
       $('notes').textContent=String(j.notes);
     }
-    $('btnMain').textContent='开始下载';
-    setTimeout(download,120);
+    setBtn('开始下载');
+    setTimeout(function(){ download(false); },120);
   }
 
   $('btnMain').onclick=function(){
-    if(blobUrl){ try{ anchorHref(blobUrl,curName); setStat('已开始下载 · 完成后在通知栏点安装'); return; }catch(e){} }
-    download();
+    if(blobUrl){
+      try{ anchorHref(blobUrl,curName); setStat('已开始下载 · 完成后在通知栏点安装'); toast('已重新开始下载',1500); return; }catch(e){}
+    }
+    download(true);
   };
   $('btnCopy').onclick=function(){
     var u=curUrl||FALLBACK.url;
-    var done=function(){ setStat('已复制下载链接'); };
+    var btn=$('btnCopy'), lbl=btn.querySelector('.lbl');
+    function done(){
+      setStat('已复制下载链接');
+      toast('下载链接已复制',1500);
+      if(lbl){ lbl.textContent='已复制 ✓'; setTimeout(function(){ lbl.textContent='复制下载链接'; },1300); }
+    }
     if(navigator.clipboard&&navigator.clipboard.writeText){
       navigator.clipboard.writeText(u).then(done).catch(function(){ prompt('复制下载链接',u); });
     } else { prompt('复制下载链接',u); }
   };
+
+  bindFeedback($('btnMain'));
+  bindFeedback($('btnCopy'));
 
   if(P==='ios'){
     $('sub').textContent='iOS 暂不支持';
