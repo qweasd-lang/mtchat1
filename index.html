@@ -773,7 +773,7 @@ setVH();
 
 /* ========== 状态 ========== */
 const STORAGE_KEY = 'mt_chats_v1';
-var APP_VERSION = '5.2.18';
+var APP_VERSION = '5.2.19';
 const APP_FALLBACK_URL = 'https://qweasd-lang.github.io/mtchat1/app.apk';
 let _updUrl = '';
 const UPDATE_SOURCES = ['https://raw.githubusercontent.com/qweasd-lang/mtchat1/main/version.json','https://cdn.jsdelivr.net/gh/qweasd-lang/mtchat1@main/version.json'];
@@ -805,6 +805,15 @@ function _updFileName(url){
 
 /* ================= 云同步（Cloudflare Worker + KV） ================= */
 const SYNC_BASE='https://mt-ai-proxy.110086054.workers.dev';
+const LOCAL_SYNC='http://127.0.0.1:8080';
+const LOCAL_KEY='mt2026key';
+async function _to(url,opts,ms){
+  try{
+    const c=new AbortController(); const t=setTimeout(function(){ try{c.abort();}catch(e){} }, ms||2500);
+    opts=opts||{}; opts.signal=c.signal;
+    const r=await fetch(url,opts); clearTimeout(t); return r;
+  }catch(e){ return null; }
+}
 function _T(k){ try{ return (window.MT_TEXT&&window.MT_TEXT[k])||''; }catch(e){ return ''; } }
 function syncUid(){ try{ return localStorage.getItem('mt_auth_phone')||'guest'; }catch(e){ return 'guest'; } }
 let _syncTimer=null;
@@ -812,16 +821,29 @@ function scheduleSync(){ try{ clearTimeout(_syncTimer); _syncTimer=setTimeout(fu
 async function cloudSave(silent){
   try{
     const payload={version:APP_VERSION, updatedAt:Date.now(), chats:chats, curId:curId};
-    const r=await fetch(SYNC_BASE+'/sync?sync=save&uid='+encodeURIComponent(syncUid())+'&token='+encodeURIComponent(APP_TOKEN),{method:'POST',body:JSON.stringify(payload)});
-    const d=await r.json().catch(function(){ return {}; });
-    if(!silent) toast(d.ok?_T('k205'):('备份失败：'+(d.error||r.status)),2400);
-    return !!d.ok;
+    const body=JSON.stringify(payload);
+    let ok=false, where='';
+    const rl=await _to(LOCAL_SYNC+'/sync?sync=save&key='+encodeURIComponent(LOCAL_KEY),{method:'POST',body:body},2500);
+    if(rl && rl.ok){ try{ const d=await rl.json(); ok=!!d.ok; where='本机'; }catch(e){} }
+    if(!ok){
+      const rw=await fetch(SYNC_BASE+'/sync?sync=save&uid='+encodeURIComponent(syncUid())+'&token='+encodeURIComponent(APP_TOKEN),{method:'POST',body:body});
+      const d=await rw.json().catch(function(){ return {}; });
+      ok=!!d.ok; where='云端';
+      if(!ok && !silent) toast('备份失败：'+(d.error||rw.status),2400);
+    }
+    if(ok && !silent) toast('已备份到'+where,2400);
+    return ok;
   }catch(e){ if(!silent) toast(_T('k209'),2600); return false; }
 }
 async function cloudLoad(){
   try{
-    const r=await fetch(SYNC_BASE+'/sync?sync=load&uid='+encodeURIComponent(syncUid())+'&token='+encodeURIComponent(APP_TOKEN));
-    const d=await r.json();
+    let d=null;
+    const rl=await _to(LOCAL_SYNC+'/sync?sync=load&key='+encodeURIComponent(LOCAL_KEY),{},2500);
+    if(rl && rl.ok){ try{ d=await rl.json(); }catch(e){ d=null; } }
+    if(!d || !Array.isArray(d.chats)){
+      const r=await fetch(SYNC_BASE+'/sync?sync=load&uid='+encodeURIComponent(syncUid())+'&token='+encodeURIComponent(APP_TOKEN));
+      d=await r.json();
+    }
     if(!d || !Array.isArray(d.chats)){ toast(_T('k206'),2200); return; }
     chats=d.chats; curId=d.curId||null;
     if(!curId && chats.length) curId=chats[0].id;
