@@ -1,10 +1,10 @@
 {
-  "version": "5.2.19",
+  "version": "5.2.20",
   "url": "https://qweasd-lang.github.io/mtchat1/app.apk",
   "urls": {
     "android": "https://qweasd-lang.github.io/mtchat1/app.apk",
     "windows": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.18/mtchat-windows-5.2.18-setup.exe",
     "linux": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.18/mtchat_5.2.18_amd64.deb"
   },
-  "notes": "• 备份/恢复支持本机服务器：优先 http://127.0.0.1:8080，连不上再回云端\n• 本机服务器需带口令（key=mt2026key）"
+  "notes": "• 修复设置里「温度」三个预设按钮没有文字\n• 其余同 5.2.19（本机优先备份）"
 }
