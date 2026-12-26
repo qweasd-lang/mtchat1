@@ -596,9 +596,9 @@ body{
       <div class="set-desc" data-t="k46"></div>
       <input type="range" id="setTemp" min="0" max="1" step="0.1" value="0.7" class="set-range">
       <div class="tchips" id="tempChips">
-        <div class="tchip" data-t="0.2" data-t="k47"></div>
-        <div class="tchip" data-t="0.7" data-t="k48"></div>
-        <div class="tchip" data-t="1" data-t="k49"></div>
+        <div class="tchip" data-val="0.2" data-t="k47"></div>
+        <div class="tchip" data-val="0.7" data-t="k48"></div>
+        <div class="tchip" data-val="1" data-t="k49"></div>
       </div>
     </div>
 
@@ -773,7 +773,7 @@ setVH();
 
 /* ========== 状态 ========== */
 const STORAGE_KEY = 'mt_chats_v1';
-var APP_VERSION = '5.2.19';
+var APP_VERSION = '5.2.20';
 const APP_FALLBACK_URL = 'https://qweasd-lang.github.io/mtchat1/app.apk';
 let _updUrl = '';
 const UPDATE_SOURCES = ['https://raw.githubusercontent.com/qweasd-lang/mtchat1/main/version.json','https://cdn.jsdelivr.net/gh/qweasd-lang/mtchat1@main/version.json'];
@@ -1055,10 +1055,10 @@ function markTempChip(){
   var v=Math.round(parseFloat($('setTemp').value)*10)/10;
   var cs=document.querySelectorAll('#tempChips .tchip');
   for(var i=0;i<cs.length;i++){
-    var t=parseFloat(cs[i].dataset.t);
+    var t=parseFloat(cs[i].dataset.val);
     cs[i].classList.toggle('on', Math.abs(t-v)<0.05);
     (function(el){
-      if(!el._bound){ el._bound=1; el.onclick=function(){ $('setTemp').value=el.dataset.t; $('setTempVal').innerText=el.dataset.t; markTempChip(); }; }
+      if(!el._bound){ el._bound=1; el.onclick=function(){ $('setTemp').value=el.dataset.val; $('setTempVal').innerText=el.dataset.val; markTempChip(); }; }
     })(cs[i]);
   }
 }
