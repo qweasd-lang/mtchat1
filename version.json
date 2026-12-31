@@ -1,10 +1,10 @@
 {
-  "version": "5.2.22",
+  "version": "5.2.23",
   "url": "https://qweasd-lang.github.io/mtchat1/app.apk",
   "urls": {
     "android": "https://qweasd-lang.github.io/mtchat1/app.apk",
     "windows": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.20/mtchat-windows-5.2.20-setup.exe",
     "linux": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.20/mtchat_5.2.20_amd64.deb"
   },
-  "notes": "• 绑定邮箱改为应用内输入弹窗（不再弹 file:// 系统对话框）\n• 其余同 5.2.21"
+  "notes": "• 加入上下文回顾：会话超过 24 条时自动附带更早对话摘要\n• 显示模型思考过程（💡 思考过程 可展开）\n• 其余同 5.2.22"
 }
