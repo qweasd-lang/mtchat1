@@ -1,10 +1,10 @@
 {
-  "version": "5.2.28",
+  "version": "5.2.29",
   "url": "https://qweasd-lang.github.io/mtchat1/app.apk",
   "urls": {
     "android": "https://qweasd-lang.github.io/mtchat1/app.apk",
     "windows": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.20/mtchat-windows-5.2.20-setup.exe",
     "linux": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.20/mtchat_5.2.20_amd64.deb"
   },
-  "notes": "• 重置密码 / 换邮箱的「发送验证码」确认改为纯确认弹窗（不再有多余输入框）"
+  "notes": "• 验证码请求加 8 秒超时，失败会明确提示（不再卡在「正在发送验证码…」）\n• 显示服务器返回的错误文本"
 }
