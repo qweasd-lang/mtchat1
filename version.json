@@ -1,10 +1,10 @@
 {
-  "version": "5.2.27",
+  "version": "5.2.28",
   "url": "https://qweasd-lang.github.io/mtchat1/app.apk",
   "urls": {
     "android": "https://qweasd-lang.github.io/mtchat1/app.apk",
     "windows": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.20/mtchat-windows-5.2.20-setup.exe",
     "linux": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.20/mtchat_5.2.20_amd64.deb"
   },
-  "notes": "• 更换邮箱需先验证原邮箱验证码，再验证新邮箱\n• 「账号与安全」显示当前邮箱（打码）\n• 绑定/更换后自动刷新页面"
+  "notes": "• 重置密码 / 换邮箱的「发送验证码」确认改为纯确认弹窗（不再有多余输入框）"
 }
