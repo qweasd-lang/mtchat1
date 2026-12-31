@@ -1,10 +1,10 @@
 {
-  "version": "5.2.21",
+  "version": "5.2.22",
   "url": "https://qweasd-lang.github.io/mtchat1/app.apk",
   "urls": {
     "android": "https://qweasd-lang.github.io/mtchat1/app.apk",
     "windows": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.20/mtchat-windows-5.2.20-setup.exe",
     "linux": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.20/mtchat_5.2.20_amd64.deb"
   },
-  "notes": "• 新增邮箱登录/注册（未注册自动注册，密码≥6位）\n• 「我」页新增绑定邮箱：手机号账号可绑定邮箱+密码后用它登录\n• 其余同 5.2.20"
+  "notes": "• 绑定邮箱改为应用内输入弹窗（不再弹 file:// 系统对话框）\n• 其余同 5.2.21"
 }
