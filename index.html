@@ -121,6 +121,9 @@ body{
 .set-val{font-size:13px;font-weight:700;color:var(--acc);font-family:ui-monospace,Menlo,monospace}
 .set-desc{font-size:11px;color:var(--sub);margin-top:3px;line-height:1.5}
 .set-range{width:100%;margin-top:10px;height:4px}
+details.reasoning{margin:0 0 8px;font-size:12.5px;border-left:2px solid rgba(79,139,255,.45);padding-left:9px}
+details.reasoning summary{cursor:pointer;color:#7fa8ff;outline:none;user-select:none}
+details.reasoning .rtxt{white-space:pre-wrap;margin-top:6px;line-height:1.6;color:#93a8cc}
 .tchips{display:flex;gap:7px;margin-top:11px;flex-wrap:wrap}
 .tchip{flex:1;min-width:88px;text-align:center;padding:7px 6px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:11.5px;color:var(--sub);cursor:pointer;transition:all .18s;user-select:none;white-space:nowrap}
 .tchip:active{transform:scale(.97)}
@@ -774,7 +777,7 @@ setVH();
 
 /* ========== 状态 ========== */
 const STORAGE_KEY = 'mt_chats_v1';
-var APP_VERSION = '5.2.22';
+var APP_VERSION = '5.2.23';
 const APP_FALLBACK_URL = 'https://qweasd-lang.github.io/mtchat1/app.apk';
 let _updUrl = '';
 const UPDATE_SOURCES = ['https://raw.githubusercontent.com/qweasd-lang/mtchat1/main/version.json','https://cdn.jsdelivr.net/gh/qweasd-lang/mtchat1@main/version.json'];
@@ -1790,6 +1793,14 @@ function renderMain(){
     
     const bubble = document.createElement('div');
     bubble.className = 'bubble';
+    if(msg.reasoning){
+      var rd=document.createElement('details');
+      rd.className='reasoning';
+      var rs=document.createElement('summary'); rs.textContent='💡 思考过程';
+      var rt=document.createElement('div'); rt.className='rtxt'; rt.textContent=msg.reasoning;
+      rd.appendChild(rs); rd.appendChild(rt);
+      bubble.appendChild(rd);
+    }
     // 使用 textContent 直接显示文本，避免竖排问题
     if(msg.content) {
       appendRich(bubble, msg.content);
@@ -1853,8 +1864,19 @@ function buildAiMessages(c){
     return {role:msg.role,content:msg.content};
   });
   const sysMsg=messages.find(function(x){ return x.role==='system'; });
-  const others=messages.filter(function(x){ return x.role!=='system'; });
-  return sysMsg ? [sysMsg].concat(others) : others;
+  let others=messages.filter(function(x){ return x.role!=='system'; });
+  const keep=24;
+  let out = sysMsg ? [sysMsg] : [];
+  if(others.length > keep){
+    var early=others.slice(0, others.length-keep);
+    var recap=early.filter(function(m){ return m.role==='user'; }).map(function(m){
+      var t = typeof m.content==='string' ? m.content : '（图片）';
+      return '- '+t.replace(/\s+/g,' ').slice(0,80);
+    }).slice(-20).join('\n');
+    if(recap) out.push({role:'system', content:'【更早对话回顾（仅供理解语境，不必复述）】\n'+recap});
+    others=others.slice(others.length-keep);
+  }
+  return out.concat(others);
 }
 
 async function send(){
@@ -1878,8 +1900,11 @@ async function send(){
   try{ window.spawnSendParticles&&window.spawnSendParticles(); }catch(e){}
   try{
     const r=await callAI(buildAiMessages(c));
-    const txt=(r&&r.choices&&r.choices[0]&&r.choices[0].message&&r.choices[0].message.content)||'（无回复）';
+    const _m0=r&&r.choices&&r.choices[0]&&r.choices[0].message;
+    const txt=(_m0&&_m0.content)||'（无回复）';
+    const _rsn=(_m0&&(_m0.reasoning_content||_m0.reasoning))||'';
     const msgObj={role:'assistant',content:txt,ts:Date.now()};
+    if(_rsn) msgObj.reasoning=_rsn;
     c.msgs.push(msgObj);                     /* 先落库：切到别的对话/我 页也不会丢 */
     try{ if(ttsOn) TTS.speak(txt); }catch(e){}
     inflight[convId]=Math.max(0,(inflight[convId]||1)-1);
