@@ -1,10 +1,10 @@
 {
-  "version": "5.2.29",
+  "version": "5.2.30",
   "url": "https://qweasd-lang.github.io/mtchat1/app.apk",
   "urls": {
     "android": "https://qweasd-lang.github.io/mtchat1/app.apk",
     "windows": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.20/mtchat-windows-5.2.20-setup.exe",
     "linux": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.20/mtchat_5.2.20_amd64.deb"
   },
-  "notes": "• 验证码请求加 8 秒超时，失败会明确提示（不再卡在「正在发送验证码…」）\n• 显示服务器返回的错误文本"
+  "notes": "• 更新下载改为 App 内触发（WebView 下载监听），完成后自动拉起安装\n• Manifest 增加 REQUEST_INSTALL_PACKAGES 权限"
 }
