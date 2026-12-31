@@ -774,7 +774,7 @@ setVH();
 
 /* ========== 状态 ========== */
 const STORAGE_KEY = 'mt_chats_v1';
-var APP_VERSION = '5.2.21';
+var APP_VERSION = '5.2.22';
 const APP_FALLBACK_URL = 'https://qweasd-lang.github.io/mtchat1/app.apk';
 let _updUrl = '';
 const UPDATE_SOURCES = ['https://raw.githubusercontent.com/qweasd-lang/mtchat1/main/version.json','https://cdn.jsdelivr.net/gh/qweasd-lang/mtchat1@main/version.json'];
@@ -878,15 +878,19 @@ setInterval(function(){
           try{
             var cur=localStorage.getItem('mt_auth_phone')||'';
             if(!/^1\d{10}$/.test(cur)){ toast('请先用手机号账号登录后再绑定',2600); return; }
-            var mail=(prompt('请输入要绑定的邮箱','')||'').trim().toLowerCase();
-            if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)){ toast('邮箱格式不正确',2200); return; }
-            var pw=(prompt('为该邮箱设置登录密码（至少 6 位）','')||'');
-            if(pw.length<6){ toast('密码至少 6 位',2200); return; }
-            hashPwd(mail,pw).then(function(h){
-              var eu=getEmailUsers();
-              eu[mail]=Object.assign({}, eu[mail]||{}, {pwdHash:h, phone:cur, bound:Date.now()});
-              saveEmailUsers(eu);
-              toast('已绑定 '+mail,2600);
+            appPrompt('请输入要绑定的邮箱','',false,function(mail0){
+              var mail=String(mail0||'').trim().toLowerCase();
+              if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)){ toast('邮箱格式不正确',2200); return; }
+              appPrompt('为该邮箱设置登录密码（至少 6 位）','',true,function(pw0){
+                var pw=String(pw0||'');
+                if(pw.length<6){ toast('密码至少 6 位',2200); return; }
+                hashPwd(mail,pw).then(function(h){
+                  var eu=getEmailUsers();
+                  eu[mail]=Object.assign({}, eu[mail]||{}, {pwdHash:h, phone:cur, bound:Date.now()});
+                  saveEmailUsers(eu);
+                  toast('已绑定 '+mail,2600);
+                });
+              });
             });
           }catch(e){ toast('绑定失败',2200); }
         };
@@ -1605,6 +1609,25 @@ function appConfirm(msg,onOk){
   document.body.appendChild(m);
   m.querySelector('#mtcNo').onclick=function(){ m.remove(); };
   m.querySelector('#mtcYes').onclick=function(){ m.remove(); try{ if(onOk) onOk(); }catch(e){} };
+}
+function appPrompt(title, defVal, isPwd, onOk){
+  var old=document.getElementById('mtPrompt'); if(old) old.remove();
+  var m=document.createElement('div');
+  m.id='mtPrompt';
+  m.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(4,8,20,.62);display:flex;align-items:center;justify-content:center;padding:24px';
+  m.innerHTML='<div style="width:100%;max-width:320px;background:linear-gradient(160deg,rgba(22,28,48,.98),rgba(14,18,34,.98));border:1px solid rgba(79,139,255,.35);border-radius:16px;padding:20px;color:#dbe6ff;box-shadow:0 18px 50px rgba(0,0,0,.55)">'
+    +'<div style="font-size:15px;margin-bottom:12px">'+String(title||'').replace(/[<>&]/g,'')+'</div>'
+    +'<input id="mtpIn" type="'+(isPwd?'password':'text')+'" value="'+String(defVal||'').replace(/"/g,'&quot;')+'" autocomplete="off" style="width:100%;height:44px;border-radius:12px;border:1px solid rgba(120,140,190,.35);background:#101728;color:#dbe6ff;padding:0 12px;font-size:15px;outline:none">'
+    +'<div style="display:flex;gap:10px;margin-top:16px">'
+    +'<button id="mtpNo" style="flex:1;height:42px;border-radius:12px;border:1px solid rgba(120,140,190,.35);background:transparent;color:#9fb0d0;font-size:15px">取消</button>'
+    +'<button id="mtpYes" style="flex:1;height:42px;border-radius:12px;border:0;background:linear-gradient(135deg,#4f8bff,#7a5cff);color:#fff;font-size:15px;font-weight:600">确定</button>'
+    +'</div></div>';
+  document.body.appendChild(m);
+  var inp=m.querySelector('#mtpIn');
+  if(inp){ setTimeout(function(){ try{inp.focus();}catch(e){} },60); }
+  m.querySelector('#mtpNo').onclick=function(){ m.remove(); };
+  m.querySelector('#mtpYes').onclick=function(){ var v=(inp?inp.value:'').trim(); m.remove(); try{ if(onOk) onOk(v); }catch(e){} };
+  if(inp) inp.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); m.querySelector('#mtpYes').click(); } };
 }
 function logout(){
   appConfirm('确定要退出登录吗？\n退出后下次进入需重新验证。', function(){
