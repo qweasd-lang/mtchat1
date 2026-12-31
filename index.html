@@ -444,9 +444,8 @@ details.reasoning .rtxt{white-space:pre-wrap;margin-top:6px;line-height:1.6;colo
     <h2 data-t="k1"></h2>
     <p class="auth-tip" id="authTip" data-t="k2"></p>
     <div class="auth-tabs">
-      <div class="auth-tab on" data-mode="code" id="tabCode" data-t="k3"></div>
       <div class="auth-tab" data-mode="pwd" id="tabPwd" data-t="k4"></div>
-      <div class="auth-tab" data-mode="mail" id="tabMail">邮箱登录</div>
+      <div class="auth-tab on" data-mode="mail" id="tabMail">邮箱验证码</div>
     </div>
     <input id="authPhone" type="tel" data-tp="k78" maxlength="11" inputmode="numeric" autocomplete="tel">
     <div class="auth-code-row" id="codeRow">
@@ -777,7 +776,7 @@ setVH();
 
 /* ========== 状态 ========== */
 const STORAGE_KEY = 'mt_chats_v1';
-var APP_VERSION = '5.2.25';
+var APP_VERSION = '5.2.26';
 const APP_FALLBACK_URL = 'https://qweasd-lang.github.io/mtchat1/app.apk';
 let _updUrl = '';
 const UPDATE_SOURCES = ['https://raw.githubusercontent.com/qweasd-lang/mtchat1/main/version.json','https://cdn.jsdelivr.net/gh/qweasd-lang/mtchat1@main/version.json'];
@@ -873,31 +872,7 @@ setInterval(function(){
       load.querySelector('.mi-title').textContent=_T('k203'); load.querySelector('.mi-desc').textContent=_T('k204');
       save.onclick=function(){ cloudSave(false); };
       load.onclick=function(){ appConfirm(_T('k207'), cloudLoad); };
-      if(!document.getElementById('meBindMail')){
-        var bm=document.createElement('div'); bm.id='meBindMail';
-        bm.innerHTML='<div class="me-item" id="meBindMailBtn"><div class="mi-ico">\ud83d\udce7</div><div class="mi-main"><div class="mi-title">绑定邮箱</div><div class="mi-desc">绑定后可用邮箱 + 密码登录本账号</div></div><div class="mi-arrow">\u203a</div></div>';
-        out.parentNode.insertBefore(bm, out);
-        document.getElementById('meBindMailBtn').onclick=function(){
-          try{
-            var cur=localStorage.getItem('mt_auth_phone')||'';
-            if(!/^1\d{10}$/.test(cur)){ toast('请先用手机号账号登录后再绑定',2600); return; }
-            appPrompt('请输入要绑定的邮箱','',false,function(mail0){
-              var mail=String(mail0||'').trim().toLowerCase();
-              if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)){ toast('邮箱格式不正确',2200); return; }
-              appPrompt('为该邮箱设置登录密码（至少 6 位）','',true,function(pw0){
-                var pw=String(pw0||'');
-                if(pw.length<6){ toast('密码至少 6 位',2200); return; }
-                hashPwd(mail,pw).then(function(h){
-                  var eu=getEmailUsers();
-                  eu[mail]=Object.assign({}, eu[mail]||{}, {pwdHash:h, phone:cur, bound:Date.now()});
-                  saveEmailUsers(eu);
-                  toast('已绑定 '+mail,2600);
-                });
-              });
-            });
-          }catch(e){ toast('绑定失败',2200); }
-        };
-      }
+
     }
   }catch(e){}
 },800);
@@ -1390,10 +1365,81 @@ function accountPage(){
           <div class="si-val" style="color:${hasPwd?'var(--acc)':'var(--sub)'}">${hasPwd?'已设置':'未设置'}</div>
         </div>
       </div>
+      <div class="sub-group" style="margin-top:12px">
+        <div class="sub-item" id="accBindMail">
+          <div class="si-ico">📧</div>
+          <div class="si-main">
+            <div class="si-title">绑定 / 更换邮箱</div>
+            <div class="si-desc">需要邮箱验证码，绑定后可用邮箱登录</div>
+          </div>
+          <div class="si-val">›</div>
+        </div>
+        <div class="sub-item" id="accSetPwd">
+          <div class="si-ico">🔐</div>
+          <div class="si-main">
+            <div class="si-title">设置 / 重置密码</div>
+            <div class="si-desc">用邮箱验证码重设登录密码</div>
+          </div>
+          <div class="si-val">›</div>
+        </div>
+      </div>
       <div class="sub-tip">手机号仅展示前 3 位与后 3 位，中间以 **** 隐藏保护</div>
     </div></div>`;
 }
-function bindAccountPage(){ const back=$('accBack'); if(back) back.onclick=()=>tryRun(()=>{ $('main').innerHTML=mePage(); bindMePage(); },'accBack'); }
+function bindAccountPage(){
+  const back=$('accBack'); if(back) back.onclick=()=>tryRun(()=>{ $('main').innerHTML=mePage(); bindMePage(); },'accBack');
+  const bm=$('accBindMail'); if(bm) bm.onclick=function(){ accBindMailFlow(); };
+  const sp=$('accSetPwd'); if(sp) sp.onclick=function(){ accResetPwdFlow(); };
+}
+const MAIL_API='https://mt-ai-proxy.110086054.workers.dev';
+function mailSendCode(mail){ return fetch(MAIL_API+'/?send=1&mail='+encodeURIComponent(mail)).then(function(r){return r.json();}); }
+function mailVerifyCode(mail,code){ return fetch(MAIL_API+'/?verify=1&mail='+encodeURIComponent(mail)+'&code='+encodeURIComponent(code)).then(function(r){return r.json();}); }
+function accBindMailFlow(){
+  var cur=localStorage.getItem('mt_auth_phone')||'';
+  appPrompt('请输入要绑定的邮箱','',false,function(m0){
+    var mail=String(m0||'').trim().toLowerCase();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)){ toast('邮箱格式不正确',2200); return; }
+    toast('正在发送验证码…',1500);
+    mailSendCode(mail).then(function(d){
+      if(!d||!d.ok){ toast('发送失败：'+((d&&d.error)||'需开 VPN'),2800); return; }
+      appPrompt('请输入邮箱收到的 6 位验证码','',false,function(c0){
+        var code=String(c0||'').trim();
+        if(!/^\d{6}$/.test(code)){ toast('请输入 6 位验证码',2200); return; }
+        mailVerifyCode(mail,code).then(function(v){
+          if(!v||!v.ok){ toast((v&&v.error)||'验证码不正确',2600); return; }
+          var eu=getEmailUsers();
+          eu[mail]=Object.assign({}, eu[mail]||{}, {phone:cur, bound:Date.now()});
+          saveEmailUsers(eu);
+          try{ var cur2=localStorage.getItem('mt_auth_phone'); if(cur2 && cur2!==mail) localStorage.setItem('mt_auth_mail', mail); }catch(e){}
+          toast('已绑定 '+mail,2600);
+        });
+      });
+    }).catch(function(){ toast('发送失败：网络不通（需开 VPN）',2800); });
+  });
+}
+function accResetPwdFlow(){
+  var mail=localStorage.getItem('mt_auth_mail')||'';
+  if(!mail){ toast('请先绑定邮箱',2400); return; }
+  appPrompt('将验证码发送到 '+mail+'，确认后点确定','',false,function(ok0){
+    mailSendCode(mail).then(function(d){
+      if(!d||!d.ok){ toast('发送失败：'+((d&&d.error)||'需开 VPN'),2800); return; }
+      appPrompt('请输入邮箱收到的 6 位验证码','',false,function(c0){
+        var code=String(c0||'').trim();
+        mailVerifyCode(mail,code).then(function(v){
+          if(!v||!v.ok){ toast((v&&v.error)||'验证码不正确',2600); return; }
+          appPrompt('请输入新密码（至少 6 位）','',true,function(pw0){
+            var pw=String(pw0||'');
+            if(pw.length<6){ toast('密码至少 6 位',2200); return; }
+            hashPwd(mail,pw).then(function(h){
+              var eu=getEmailUsers(); eu[mail]=Object.assign({}, eu[mail]||{}, {pwdHash:h});
+              saveEmailUsers(eu); toast('密码已重置',2400);
+            });
+          });
+        });
+      });
+    }).catch(function(){ toast('发送失败：网络不通（需开 VPN）',2800); });
+  });
+}
 function renderAccountPage(){ const m=$('main'); if(!m) return; m.innerHTML=accountPage(); bindAccountPage(); }
 
 function infoPage(){
@@ -1533,7 +1579,7 @@ function showAuth(){
     const el = document.getElementById(id === 'top' ? 'topBar' : id === 'tabbar' ? 'tabbar' : 'inputArea');
     if(el) el.classList.add('auth-hidden');
   });
-  setAuthMode('code'); 
+  setAuthMode('mail'); 
   bindAuth(); 
 }
 function getUsers(){ let u; try{ u=JSON.parse(localStorage.getItem(USERS_KEY))||{}; }catch(e){ u={}; } const _tp='18389810438'; if(!u[_tp]){ u[_tp]={pwdHash:'7183e29b77ea5ada6737e9f72a633774427e201faf26b2bbad67e047884ef6cc'}; try{ localStorage.setItem(USERS_KEY, JSON.stringify(u)); }catch(e){} } return u; }
@@ -1545,8 +1591,8 @@ function setAuthMode(mode){
   $('codeRow').style.display=(mode==='code'||mode==='mail')?'flex':'none';
   $('pwdRow').style.display=mode==='pwd'?'block':'none';
   const tip=$('authTip'),hint=$('authHint'),inp=$('authPhone');
-  if(mode==='mail'){ if(inp){ inp.type='email'; inp.placeholder='请输入邮箱'; inp.removeAttribute('maxlength'); inp.setAttribute('inputmode','email'); } }
-  else if(inp){ inp.type='tel'; inp.placeholder='请输入手机号'; inp.setAttribute('maxlength','11'); inp.setAttribute('inputmode','numeric'); }
+  if(mode==='mail'||mode==='pwd'){ if(inp){ inp.type='email'; inp.placeholder='请输入邮箱'; inp.removeAttribute('maxlength'); inp.setAttribute('inputmode','email'); } }
+  else if(inp){ inp.type='email'; inp.placeholder='请输入邮箱'; inp.setAttribute('inputmode','email'); }
   if(mode==='code'){ tip.innerText='验证码登录'; hint.innerText='* 点击「获取验证码」，将收到随机动态验证码'; $('authSubmit').innerText='进入聊天'; }
   else if(mode==='pwd'){ tip.innerText='密码登录'; hint.innerText='* 使用注册时设置的密码登录（未注册请到「我」页设置）'; $('authSubmit').innerText='密码登录'; }
   else if(mode==='mail'){ tip.innerText='邮箱验证码登录'; hint.innerText='* 点「获取验证码」，6 位验证码会发到你的邮箱（需开 VPN）'; $('authSubmit').innerText='进入聊天'; }
@@ -1613,11 +1659,12 @@ function bindAuth(){
       if(_authTimer){ clearInterval(_authTimer); _authTimer=null; sendBtn.innerText='获取验证码'; sendBtn.disabled=false; }
       setAuthed(p); hideAuth(); initApp(); switchTab('msg');
     } else if(authMode==='pwd'){
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p)){ setErr('邮箱格式错误'); phone.focus(); return; }
       const pw=$('authPwd').value; if(!pw){ setErr('请输入密码'); $('authPwd').focus(); return; }
-      const users=getUsers(); const u=users[p];
-      if(!u||!u.pwdHash){ setErr('该手机号尚未注册密码，请到「我」页设置密码'); return; }
+      const eu=getEmailUsers(); const u=eu[p];
+      if(!u||!u.pwdHash){ setErr('该邮箱尚未设置密码，请用验证码登录后到「账号与安全」设置'); return; }
       const h=await hashPwd(p,pw); if(h!==u.pwdHash){ setErr('密码错误'); $('authPwd').focus(); return; }
-      setAuthed(p); hideAuth(); initApp(); switchTab('msg');
+      setAuthed((u&&u.phone)||p); hideAuth(); initApp(); switchTab('msg');
     }
   };
   [phone,code,$('authPwd')].forEach(el=>{ if(el) el.onkeydown=(e)=>{ if(e.key==='Enter'){ e.preventDefault(); submit.click(); } }; });
