@@ -1,10 +1,10 @@
 {
-  "version": "5.2.24",
+  "version": "5.2.25",
   "url": "https://qweasd-lang.github.io/mtchat1/app.apk",
   "urls": {
     "android": "https://qweasd-lang.github.io/mtchat1/app.apk",
     "windows": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.20/mtchat-windows-5.2.20-setup.exe",
     "linux": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.20/mtchat_5.2.20_amd64.deb"
   },
-  "notes": "• 「我」页副标题由「版本 1.0」改为「测试 0.9 版本」\n• 其余同 5.2.23"
+  "notes": "• 邮箱登录改为服务器下发 6 位验证码（Worker + EmailJS）\n• 校验通过后返回 30 天登录 token\n• 其余同 5.2.24"
 }
