@@ -1,10 +1,10 @@
 {
-  "version": "5.2.23",
+  "version": "5.2.24",
   "url": "https://qweasd-lang.github.io/mtchat1/app.apk",
   "urls": {
     "android": "https://qweasd-lang.github.io/mtchat1/app.apk",
     "windows": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.20/mtchat-windows-5.2.20-setup.exe",
     "linux": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.20/mtchat_5.2.20_amd64.deb"
   },
-  "notes": "• 加入上下文回顾：会话超过 24 条时自动附带更早对话摘要\n• 显示模型思考过程（💡 思考过程 可展开）\n• 其余同 5.2.22"
+  "notes": "• 「我」页副标题由「版本 1.0」改为「测试 0.9 版本」\n• 其余同 5.2.23"
 }
