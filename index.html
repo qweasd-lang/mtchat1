@@ -776,7 +776,7 @@ setVH();
 
 /* ========== 状态 ========== */
 const STORAGE_KEY = 'mt_chats_v1';
-var APP_VERSION = '5.2.29';
+var APP_VERSION = '5.2.30';
 const APP_FALLBACK_URL = 'https://qweasd-lang.github.io/mtchat1/app.apk';
 let _updUrl = '';
 const UPDATE_SOURCES = ['https://raw.githubusercontent.com/qweasd-lang/mtchat1/main/version.json','https://cdn.jsdelivr.net/gh/qweasd-lang/mtchat1@main/version.json'];
@@ -882,12 +882,14 @@ function goUpd(){
   var url = _updUrl || APP_FALLBACK_URL;
   closeUpd();
   try{
-    var a = document.createElement('a');
-    a.href = url; a.download = _updFileName(url); a.target = '_blank'; a.rel = 'noopener';
-    document.body.appendChild(a); a.click(); a.remove();
-    toast('开始下载，完成后在通知栏点安装', 3200);
+    location.href = url;
+    toast('开始下载，完成后会自动弹出安装', 3200);
   }catch(e){
-    try{ window.open(url, '_blank'); }catch(e2){ toast('请手动打开：' + url, 5000); }
+    try{
+      var a = document.createElement('a');
+      a.href = url; a.download = _updFileName(url); a.rel = 'noopener';
+      document.body.appendChild(a); a.click(); a.remove();
+    }catch(e2){ toast('请手动打开：' + url, 5000); }
   }
 }
 function autoCheckUpdate(){
