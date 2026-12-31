@@ -776,7 +776,7 @@ setVH();
 
 /* ========== 状态 ========== */
 const STORAGE_KEY = 'mt_chats_v1';
-var APP_VERSION = '5.2.26';
+var APP_VERSION = '5.2.27';
 const APP_FALLBACK_URL = 'https://qweasd-lang.github.io/mtchat1/app.apk';
 let _updUrl = '';
 const UPDATE_SOURCES = ['https://raw.githubusercontent.com/qweasd-lang/mtchat1/main/version.json','https://cdn.jsdelivr.net/gh/qweasd-lang/mtchat1@main/version.json'];
@@ -1366,6 +1366,14 @@ function accountPage(){
         </div>
       </div>
       <div class="sub-group" style="margin-top:12px">
+        <div class="sub-item">
+          <div class="si-ico">📧</div>
+          <div class="si-main">
+            <div class="si-title">当前邮箱</div>
+            <div class="si-desc">用于登录与找回密码</div>
+          </div>
+          <div class="si-val" style="font-size:12px">${(function(){try{var m=localStorage.getItem('mt_auth_mail')||'';if(m)return esc(m.replace(/^(.{2}).*(@.*)$/,'$1***$2'));}catch(e){}return '未绑定';})()}</div>
+        </div>
         <div class="sub-item" id="accBindMail">
           <div class="si-ico">📧</div>
           <div class="si-main">
@@ -1394,8 +1402,55 @@ function bindAccountPage(){
 const MAIL_API='https://mt-ai-proxy.110086054.workers.dev';
 function mailSendCode(mail){ return fetch(MAIL_API+'/?send=1&mail='+encodeURIComponent(mail)).then(function(r){return r.json();}); }
 function mailVerifyCode(mail,code){ return fetch(MAIL_API+'/?verify=1&mail='+encodeURIComponent(mail)+'&code='+encodeURIComponent(code)).then(function(r){return r.json();}); }
+function currentMail(){
+  try{
+    var m=localStorage.getItem('mt_auth_mail')||'';
+    if(m) return m;
+    var cur=localStorage.getItem('mt_auth_phone')||'';
+    var eu=getEmailUsers();
+    for(var k in eu){ if(eu[k] && eu[k].phone===cur) return k; }
+    if(/@/.test(cur)) return cur;
+  }catch(e){}
+  return '';
+}
 function accBindMailFlow(){
   var cur=localStorage.getItem('mt_auth_phone')||'';
+  var oldm=currentMail();
+  if(oldm){
+    appPrompt('更换邮箱需先验证原邮箱：'+oldm+'，点确定发送验证码','',false,function(){
+      mailSendCode(oldm).then(function(d){
+        if(!d||!d.ok){ toast('发送失败：'+((d&&d.error)||'需开 VPN'),2800); return; }
+        appPrompt('请输入原邮箱收到的 6 位验证码','',false,function(c0){
+          var code=String(c0||'').trim();
+          if(!/^\d{6}$/.test(code)){ toast('请输入 6 位验证码',2200); return; }
+          mailVerifyCode(oldm,code).then(function(v){
+            if(!v||!v.ok){ toast((v&&v.error)||'原邮箱验证码不正确',2600); return; }
+            appPrompt('原邮箱验证通过，请输入要换成的新邮箱','',false,function(m1){
+              var mail=String(m1||'').trim().toLowerCase();
+              if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)){ toast('邮箱格式不正确',2200); return; }
+              mailSendCode(mail).then(function(d2){
+                if(!d2||!d2.ok){ toast('发送失败：'+((d2&&d2.error)||'需开 VPN'),2800); return; }
+                appPrompt('请输入新邮箱收到的 6 位验证码','',false,function(c2){
+                  var code2=String(c2||'').trim();
+                  mailVerifyCode(mail,code2).then(function(v2){
+                    if(!v2||!v2.ok){ toast((v2&&v2.error)||'验证码不正确',2600); return; }
+                    var eu=getEmailUsers();
+                    try{ delete eu[oldm]; }catch(e){}
+                    eu[mail]=Object.assign({}, eu[mail]||{}, {phone:cur, bound:Date.now()});
+                    saveEmailUsers(eu);
+                    try{ localStorage.setItem('mt_auth_mail', mail); }catch(e){}
+                    toast('已更换为 '+mail,2600);
+                    try{ if(document.getElementById('accBack')) renderAccountPage(); }catch(e){}
+                  });
+                });
+              }).catch(function(){ toast('发送失败：网络不通（需开 VPN）',2800); });
+            });
+          });
+        });
+      }).catch(function(){ toast('发送失败：网络不通（需开 VPN）',2800); });
+    });
+    return;
+  }
   appPrompt('请输入要绑定的邮箱','',false,function(m0){
     var mail=String(m0||'').trim().toLowerCase();
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)){ toast('邮箱格式不正确',2200); return; }
@@ -1410,8 +1465,9 @@ function accBindMailFlow(){
           var eu=getEmailUsers();
           eu[mail]=Object.assign({}, eu[mail]||{}, {phone:cur, bound:Date.now()});
           saveEmailUsers(eu);
-          try{ var cur2=localStorage.getItem('mt_auth_phone'); if(cur2 && cur2!==mail) localStorage.setItem('mt_auth_mail', mail); }catch(e){}
+          try{ localStorage.setItem('mt_auth_mail', mail); }catch(e){}
           toast('已绑定 '+mail,2600);
+          try{ if(document.getElementById('accBack')) renderAccountPage(); }catch(e){}
         });
       });
     }).catch(function(){ toast('发送失败：网络不通（需开 VPN）',2800); });
