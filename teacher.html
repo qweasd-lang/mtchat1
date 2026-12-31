@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MT聊天助手 · 下载与说明</title>
+<style>
+:root{--pri:#4f8bff;--pri2:#7a5cff;--line:rgba(120,140,190,.28);--txt:#dbe6ff;--dim:#8a97b5}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 50% 0,#17224a,#0b1020 60%);color:var(--txt);
+font:15px/1.7 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:20px 16px 40px}
+.wrap{max-width:720px;margin:0 auto}
+h1{font-size:22px;margin:6px 0 4px;letter-spacing:.5px}
+.sub{color:var(--dim);font-size:13px;margin-bottom:18px}
+.card{background:rgba(21,27,47,.92);border:1px solid var(--line);border-radius:16px;padding:16px 16px 18px;margin-bottom:14px}
+.card h2{font-size:16px;margin:0 0 10px}
+a.btn{display:block;text-align:center;padding:13px;border-radius:12px;text-decoration:none;color:#fff;font-weight:600;
+background:linear-gradient(135deg,var(--pri),var(--pri2));box-shadow:0 8px 22px rgba(79,139,255,.3);margin-top:10px}
+a.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--dim);font-weight:500;box-shadow:none}
+.qr{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-around;margin-top:14px}
+.qr div{text-align:center;font-size:12.5px;color:var(--dim)}
+.qr img{width:150px;height:150px;background:#fff;border-radius:12px;padding:6px;display:block;margin-bottom:6px}
+ul{margin:8px 0 0;padding-left:20px}
+li{margin:4px 0;font-size:14px}
+.warn{background:rgba(79,139,255,.12);border:1px solid rgba(79,139,255,.35);border-radius:12px;padding:12px;font-size:13.5px;margin-top:10px}
+code{background:rgba(255,255,255,.07);padding:2px 6px;border-radius:6px;font-size:12.5px}
+.foot{color:var(--dim);font-size:12.5px;text-align:center;margin-top:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>MT聊天助手 · 下载与说明</h1>
+  <div class="sub">个人练手做的一个 AI 聊天工具 · 免费 · 无需注册</div>
+
+  <div class="card">
+    <h2>它是什么</h2>
+    <ul>
+      <li>一个自己写的聊天界面，接入 DeepSeek 大模型，能正常问答、发图片、语音朗读。</li>
+      <li>不是公司产品，没有后台账号体系，也不收集个人信息。</li>
+      <li>聊天记录只存在你自己的设备上；「备份到云端」是可选项，不点就不上传。</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>① 安卓手机</h2>
+    <a class="btn" href="https://qweasd-lang.github.io/mtchat1/app.apk" download>下载安卓安装包（APK，约 4 MB）</a>
+    <div class="warn">安装时系统会提示「未知来源 / 有风险」——这是安卓对所有非应用商店 APK 的默认提示，点「继续安装」即可。</div>
+    <div class="qr">
+      <div><img src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=https%3A%2F%2Fqweasd-lang.github.io%2Fmtchat1%2Fapp.apk" alt="安卓二维码">扫码下载（安卓）</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>② Windows 电脑</h2>
+    <a class="btn" href="https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.20/mtchat-windows-5.2.20-setup.exe">下载 Windows 安装包（exe，约 97 MB）</a>
+    <div class="warn">首次运行若出现蓝色「Windows 已保护你的电脑」，点「更多信息」→「仍要运行」。</div>
+    <div class="qr">
+      <div><img src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=https%3A%2F%2Fgithub.com%2Fqweasd-lang%2Fmtchat1%2Freleases%2Fdownload%2Fv5.2.20%2Fmtchat-windows-5.2.20-setup.exe" alt="Windows二维码">扫码下载（Windows）</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>③ 不想装软件？直接用网页看</h2>
+    <a class="btn ghost" href="https://qweasd-lang.github.io/mtchat1/">打开网页版页面</a>
+  </div>
+
+  <div class="card">
+    <h2>可能遇到的问题</h2>
+    <ul>
+      <li><b>扫码没反应</b>：直接用手机浏览器输入 <code>qweasd-lang.github.io/mtchat1/</code>，点页面上的下载按钮。</li>
+      <li><b>下载很慢</b>：换个网络（Wi-Fi/流量）再试。</li>
+      <li><b>打开后提示要登录</b>：随便填 11 位手机号，验证码会在屏幕上显示（本地校验，不发短信）。</li>
+      <li><b>不想用了</b>：安卓长按图标卸载；Windows 在「设置 → 应用」里卸载。</li>
+    </ul>
+  </div>
+
+  <div class="foot">源码仓库：github.com/qweasd-lang/mtchat1 · 有问题可以直接问我</div>
+</div>
+</body>
+</html>
