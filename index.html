@@ -776,7 +776,7 @@ setVH();
 
 /* ========== 状态 ========== */
 const STORAGE_KEY = 'mt_chats_v1';
-var APP_VERSION = '5.2.27';
+var APP_VERSION = '5.2.28';
 const APP_FALLBACK_URL = 'https://qweasd-lang.github.io/mtchat1/app.apk';
 let _updUrl = '';
 const UPDATE_SOURCES = ['https://raw.githubusercontent.com/qweasd-lang/mtchat1/main/version.json','https://cdn.jsdelivr.net/gh/qweasd-lang/mtchat1@main/version.json'];
@@ -1417,7 +1417,7 @@ function accBindMailFlow(){
   var cur=localStorage.getItem('mt_auth_phone')||'';
   var oldm=currentMail();
   if(oldm){
-    appPrompt('更换邮箱需先验证原邮箱：'+oldm+'，点确定发送验证码','',false,function(){
+    appConfirm('更换邮箱需先验证原邮箱：'+oldm+'，现在发送验证码吗？', function(){
       mailSendCode(oldm).then(function(d){
         if(!d||!d.ok){ toast('发送失败：'+((d&&d.error)||'需开 VPN'),2800); return; }
         appPrompt('请输入原邮箱收到的 6 位验证码','',false,function(c0){
@@ -1476,7 +1476,7 @@ function accBindMailFlow(){
 function accResetPwdFlow(){
   var mail=localStorage.getItem('mt_auth_mail')||'';
   if(!mail){ toast('请先绑定邮箱',2400); return; }
-  appPrompt('将验证码发送到 '+mail+'，确认后点确定','',false,function(ok0){
+  appConfirm('将验证码发送到 '+mail+'，确认发送吗？', function(){
     mailSendCode(mail).then(function(d){
       if(!d||!d.ok){ toast('发送失败：'+((d&&d.error)||'需开 VPN'),2800); return; }
       appPrompt('请输入邮箱收到的 6 位验证码','',false,function(c0){
