@@ -615,7 +615,6 @@ details.reasoning .rtxt{white-space:pre-wrap;margin-top:6px;line-height:1.6;colo
       <div class="set-line" style="margin-top:14px"><span class="set-label" data-t="k55"></span><span class="set-val" id="setRateVal">1.0</span></div>
       <input type="range" id="setRate" min="0.6" max="2" step="0.1" value="1" class="set-range">
     </div>
-      <button type="button" class="mdl-pick" id="voiceDiag" style="margin-top:12px;justify-content:center" data-t="k56"></button>
     <div class="set-row">
       <div class="set-line"><span class="set-label" data-t="k57"></span></div>
       <div class="set-desc" data-t="k58"></div>
@@ -776,7 +775,7 @@ setVH();
 
 /* ========== 状态 ========== */
 const STORAGE_KEY = 'mt_chats_v1';
-var APP_VERSION = '5.2.30';
+var APP_VERSION = '5.2.31';
 const APP_FALLBACK_URL = 'https://qweasd-lang.github.io/mtchat1/app.apk';
 let _updUrl = '';
 const UPDATE_SOURCES = ['https://raw.githubusercontent.com/qweasd-lang/mtchat1/main/version.json','https://cdn.jsdelivr.net/gh/qweasd-lang/mtchat1@main/version.json'];
@@ -1042,7 +1041,6 @@ function initApp(){
   try { setVH(); } catch(e){}
   try { loadConfig(); } catch(e){ console.error('loadConfig',e); }
   try { syncVoiceUI(); } catch(e){ console.error('syncVoiceUI',e); }
-  try { const vd=$('voiceDiag'); if(vd && !vd._bound){ vd.onclick=function(){ try{ showVoiceDiag(); }catch(e){} }; vd._bound=true; } } catch(e){}
   try { pullNativeKey(); } catch(e){}
   try { autoCheckUpdate(); } catch(e){}
   try { tryLoadChats(); } catch(e){ console.error('tryLoadChats',e); }
