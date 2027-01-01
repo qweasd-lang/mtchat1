@@ -36,7 +36,13 @@ button.ghost{background:transparent;border:1px solid var(--line);color:var(--dim
   <button id="btnList">列出用户</button>
   <button class="ghost" id="btnClear">清空</button>
 </div>
+<div class="bar" style="margin-top:-6px">
+  <input id="banUid" placeholder="用户 ID（邮箱 / 手机号）">
+  <button id="btnBan" style="background:linear-gradient(135deg,#ff4f4f,#c81e1e)">封禁</button>
+  <button class="ghost" id="btnUnban">解封</button>
+</div>
 <div class="small">接口：<span id="api"></span>（国内访问需开 VPN）</div>
+<div class="small" id="banInfo" style="margin-top:6px"></div>
 <div id="out" style="margin-top:14px"></div>
 
 <script>
@@ -49,17 +55,64 @@ function key(){ return document.getElementById('key').value.trim(); }
 
 document.getElementById('btnClear').onclick=function(){ out.innerHTML=''; };
 
+var BANNED={};
+async function loadBanned(){
+  BANNED={};
+  try{
+    var r=await fetch(API+'/?banlist=1&token='+encodeURIComponent(key()));
+    var d=await r.json();
+    if(d && d.ok){ (d.items||[]).forEach(function(it){ BANNED[it.uid]=it.at||1; }); }
+  }catch(e){}
+  var bi=document.getElementById('banInfo');
+  var ks=Object.keys(BANNED);
+  bi.textContent = ks.length? ('已封禁 '+ks.length+' 个用户：'+ks.join('、')) : '当前没有被封禁的用户';
+}
+function banSet(uid, on){
+  var url = API+'/?ban='+(on?'1':'0')+'&uid='+encodeURIComponent(uid)+'&token='+encodeURIComponent(key());
+  return fetch(url).then(function(r){ return r.json(); }).then(function(d){
+    if(!d || !d.ok) throw new Error((d&&d.error)||'操作失败');
+    if(on) BANNED[uid]=Date.now(); else delete BANNED[uid];
+    var bi=document.getElementById('banInfo');
+    var ks=Object.keys(BANNED);
+    bi.textContent = ks.length? ('已封禁 '+ks.length+' 个用户：'+ks.join('、')) : '当前没有被封禁的用户';
+    return d;
+  });
+}
+async function toggleBan(uid){
+  var on = !BANNED[uid];
+  try{
+    await banSet(uid, on);
+    alert((on?'已封禁：':'已解封：')+uid);
+    document.getElementById('btnList').click();
+  }catch(e){ alert('操作失败：'+(e.message||e)); }
+}
+document.getElementById('btnBan').onclick=function(){
+  var uid=document.getElementById('banUid').value.trim();
+  if(!uid){ alert('请输入用户 ID'); return; }
+  if(!confirm('确定封禁 '+uid+' 吗？')) return;
+  banSet(uid,true).then(function(){ alert('已封禁：'+uid); }).catch(function(e){ alert('操作失败：'+(e.message||e)); });
+};
+document.getElementById('btnUnban').onclick=function(){
+  var uid=document.getElementById('banUid').value.trim();
+  if(!uid){ alert('请输入用户 ID'); return; }
+  banSet(uid,false).then(function(){ alert('已解封：'+uid); }).catch(function(e){ alert('操作失败：'+(e.message||e)); });
+};
+
 document.getElementById('btnList').onclick=async function(){
   out.innerHTML='<div class="card">加载中…</div>';
+  await loadBanned();
   try{
     var r=await fetch(API+'/sync?admin=list&token='+encodeURIComponent(key()));
     var d=await r.json();
     if(!d.ok){ out.innerHTML='<div class="card err">'+esc(d.error||'失败')+'</div>'; return; }
     if(!d.items.length){ out.innerHTML='<div class="card">还没有用户上传过记录</div>'; return; }
     out.innerHTML='<div class="small" style="margin-bottom:8px">共 '+d.count+' 位用户</div>'+d.items.map(function(it){
+      var isb=!!BANNED[it.uid];
       return '<div class="card"><div class="row" onclick="loadUser(\''+esc(it.uid)+'\')">'
-        +'<div><div class="uid">'+esc(it.uid)+'</div><div class="dim">更新于 '+fmt(it.updatedAt)+'</div></div>'
-        +'<div class="dim">查看 ›</div></div><div id="u-'+esc(it.uid)+'"></div></div>';
+        +'<div><div class="uid">'+esc(it.uid)+(isb?' <span style="color:#ff5b5b;font-size:12px">已封禁</span>':'')+'</div><div class="dim">更新于 '+fmt(it.updatedAt)+'</div></div>'
+        +'<div style="display:flex;align-items:center;gap:8px">'
+        +'<button style="padding:6px 10px;font-size:12.5px;'+(isb?'background:transparent;border:1px solid var(--line);color:var(--dim)':'background:linear-gradient(135deg,#ff4f4f,#c81e1e)')+'" onclick="event.stopPropagation();toggleBan(\''+esc(it.uid)+'\')">'+(isb?'解封':'封禁')+'</button>'
+        +'<div class="dim">查看 ›</div></div></div><div id="u-'+esc(it.uid)+'"></div></div>';
     }).join('');
   }catch(e){ out.innerHTML='<div class="card err">加载失败：'+esc(e.message||e)+'（记得开 VPN）</div>'; }
 };
