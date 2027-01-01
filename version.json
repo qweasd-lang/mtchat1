@@ -1,10 +1,10 @@
 {
-  "version": "5.2.34",
-  "url": "https://qweasd-lang.github.io/mtchat1/app.apk?v=5.2.34",
+  "version": "5.2.35",
+  "url": "https://qweasd-lang.github.io/mtchat1/app.apk?v=5.2.35",
   "urls": {
-    "android": "https://qweasd-lang.github.io/mtchat1/app.apk?v=5.2.34",
+    "android": "https://qweasd-lang.github.io/mtchat1/app.apk?v=5.2.35",
     "windows": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.20/mtchat-windows-5.2.20-setup.exe",
     "linux": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.20/mtchat_5.2.20_amd64.deb"
   },
-  "notes": "• 修复找回密码输入框自动填入上次密码（改 new-password + 打开即清空）"
+  "notes": "• 新增《使用条款与免责声明》：登录前需勾选同意，登录页可点开看全文\n• 「我」页新增「使用条款与免责声明」入口，随时可查看"
 }
