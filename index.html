@@ -782,7 +782,7 @@ setVH();
 
 /* ========== 状态 ========== */
 const STORAGE_KEY = 'mt_chats_v1';
-var APP_VERSION = '5.2.36';
+var APP_VERSION = '5.2.37';
 const APP_FALLBACK_URL = 'https://qweasd-lang.github.io/mtchat1/app.apk';
 let _updUrl = '';
 const UPDATE_SOURCES = ['https://qweasd-lang.github.io/mtchat1/version.json','https://cdn.jsdelivr.net/gh/qweasd-lang/mtchat1@main/version.json','https://raw.githubusercontent.com/qweasd-lang/mtchat1/main/version.json'];
@@ -1047,7 +1047,10 @@ function checkBan(){
       .then(function(r){ return r.json(); })
       .then(function(d){
         if(d && d.banned){ try{ localStorage.setItem('mt_banned','1'); }catch(e){} showBanScreen(); }
-        else if(d && d.ok && d.banned===false){ try{ localStorage.removeItem('mt_banned'); }catch(e){} }
+        else if(d && d.ok && d.banned===false){
+          try{ localStorage.removeItem('mt_banned'); }catch(e){}
+          if(_banned){ try{ location.reload(); }catch(e){} }
+        }
       }).catch(function(){});
   }catch(e){}
 }
