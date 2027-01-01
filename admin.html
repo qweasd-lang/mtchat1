@@ -68,7 +68,7 @@ async function loadBanned(){
   bi.textContent = ks.length? ('已封禁 '+ks.length+' 个用户：'+ks.join('、')) : '当前没有被封禁的用户';
 }
 function banSet(uid, on){
-  var url = API+'/?ban='+(on?'1':'0')+'&uid='+encodeURIComponent(uid)+'&token='+encodeURIComponent(key());
+  var url = API+'/?'+(on?'ban=1':'unban=1')+'&uid='+encodeURIComponent(uid)+'&token='+encodeURIComponent(key());
   return fetch(url).then(function(r){ return r.json(); }).then(function(d){
     if(!d || !d.ok) throw new Error((d&&d.error)||'操作失败');
     if(on) BANNED[uid]=Date.now(); else delete BANNED[uid];
