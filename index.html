@@ -459,6 +459,12 @@ details.reasoning .rtxt{white-space:pre-wrap;margin-top:6px;line-height:1.6;colo
     <button id="authSubmit" class="auth-btn" type="button" data-t="k6"></button>
     <p class="auth-hint" id="authHint" data-t="k7"></p>
     <div class="auth-err" id="authErr"></div>
+    <div id="authTermsRow" style="margin-top:12px;font-size:12px;color:#8ea2c6;text-align:left;line-height:1.6">
+      <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer">
+        <input id="authAgree" type="checkbox" style="margin-top:3px;width:14px;height:14px">
+        <span>我已阅读并同意 <b id="authTermsOpen" style="color:#7fb0ff">《使用条款与免责声明》</b></span>
+      </label>
+    </div>
   </div>
 </div>
 
@@ -776,7 +782,7 @@ setVH();
 
 /* ========== 状态 ========== */
 const STORAGE_KEY = 'mt_chats_v1';
-var APP_VERSION = '5.2.34';
+var APP_VERSION = '5.2.35';
 const APP_FALLBACK_URL = 'https://qweasd-lang.github.io/mtchat1/app.apk';
 let _updUrl = '';
 const UPDATE_SOURCES = ['https://qweasd-lang.github.io/mtchat1/version.json','https://cdn.jsdelivr.net/gh/qweasd-lang/mtchat1@main/version.json','https://raw.githubusercontent.com/qweasd-lang/mtchat1/main/version.json'];
@@ -1284,6 +1290,16 @@ function mePage(){
         </div>
       </div>
       <div class="me-group">
+        <div class="me-item" id="meTerms">
+          <div class="mi-ico">📜</div>
+          <div class="mi-main">
+            <div class="mi-title">使用条款与免责声明</div>
+            <div class="mi-desc">点击查看条款全文</div>
+          </div>
+          <div class="mi-arrow">›</div>
+        </div>
+      </div>
+      <div class="me-group">
         <div class="me-item" id="meWx">
           <div class="mi-ico">💬</div>
           <div class="mi-main">
@@ -1333,6 +1349,7 @@ function bindMePage(){
   const acc=$('meAccount'); if(acc) acc.onclick=()=>tryRun(renderAccountPage,'renderAccountPage');
   const info=$('meInfo'); if(info) info.onclick=()=>tryRun(renderInfoPage,'renderInfoPage');
   const sp=$('meSetPwd'); if(sp) sp.onclick=()=>tryRun(accResetPwdFlow, 'accResetPwdFlow');
+  const tm=$('meTerms'); if(tm) tm.onclick=()=>tryRun(function(){ openTerms(); },'openTerms');
   const wx=$('meWx'); if(wx) wx.onclick=()=>tryRun(openWx,'openWx');
   const spon=$('meSponsor'); if(spon) spon.onclick=()=>tryRun(openSp,'openSp');
   const chk=$('meCheckUpd'); if(chk) chk.onclick=function(){ window._manualCheck = true; toast('正在检查更新…', 1200); try{ autoCheckUpdate(); }catch(e){} };
@@ -1734,7 +1751,10 @@ function bindAuth(){
     };
   }
   var _fg=$('authForgot'); if(_fg) _fg.onclick=function(){ mailResetFlow((phone&&phone.value||'').trim()); };
+  var _ag=$('authAgree'); if(_ag && termsAgreed()) _ag.checked=true;
+  var _to=$('authTermsOpen'); if(_to) _to.onclick=function(e){ e.preventDefault(); openTerms(); };
   if(submit) submit.onclick=async()=>{
+    if(!termsAgreed() || (_ag && !_ag.checked)){ setErr('请先阅读并勾选同意《使用条款与免责声明》'); openTerms(); return; }
     const p=phone.value.trim();
     if(authMode!=='mail' && !/^1\d{10}$/.test(p)){ setErr('手机号格式错误'); phone.focus(); return; }
     if(authMode==='mail'){
@@ -1771,6 +1791,61 @@ function bindAuth(){
     }
   };
   [phone,code,$('authPwd')].forEach(el=>{ if(el) el.onkeydown=(e)=>{ if(e.key==='Enter'){ e.preventDefault(); submit.click(); } }; });
+}
+var TERMS_TEXT=[
+ '一、服务性质',
+ '本应用（MT聊天助手）是个人的 AI 对话工具，对话内容由第三方大模型自动生成，不代表开发者观点，仅供参考。',
+ '',
+ '二、使用限制',
+ '使用本应用不得从事违反中华人民共和国法律法规及所在地法律的行为，包括但不限于：',
+ '1. 制作、传播色情、暴力、恐怖、赌博、诈骗、洗钱等违法信息；',
+ '2. 侵犯他人隐私、名誉、肖像或知识产权；',
+ '3. 散布谣言、侮辱诽谤他人，危害国家安全、公共安全或社会公共利益；',
+ '4. 批量注册、恶意刷量、攻击、爬取或干扰服务正常运行；',
+ '5. 把 AI 生成内容当作医疗、法律、金融等专业意见使用；',
+ '6. 其他违反法律法规或公序良俗的用途。',
+ '',
+ '三、内容与责任',
+ '开发者不对 AI 生成内容的准确性、完整性、合法性、适用性作任何保证。因使用或依赖生成内容造成的任何损失，由使用者自行承担。',
+ '',
+ '四、账号与数据',
+ '账号信息与聊天记录默认保存在用户本机；使用云备份功能时会上传至服务器用于同步与恢复。用户应妥善保管账号和密码，因保管不善造成的损失由用户自行承担。',
+ '',
+ '五、违规处理',
+ '发现违规使用的，开发者有权随时中止或终止服务、删除相关数据，无需事先通知。',
+ '',
+ '六、未成年人',
+ '未满 18 周岁者应在监护人同意和指导下使用本应用。',
+ '',
+ '七、第三方与商标',
+ '本应用与任何第三方公司（包括但不限于腾讯、DeepSeek、豆包等）无关联，也未获其授权、认可或背书。',
+ '',
+ '八、条款变更',
+ '条款随版本更新调整，继续使用即视为同意更新后的条款。',
+ '',
+ '九、举报与联系',
+ '如认为内容侵权或违规，可通过「我 - 加微信反馈」联系，核实后尽快处理。'
+].join('<br>');
+function termsAgreed(){ try{ return localStorage.getItem('mt_terms_ok')==='1'; }catch(e){ return false; } }
+function openTerms(onOk){
+  var old=document.getElementById('mtTerms'); if(old) old.remove();
+  var m=document.createElement('div');
+  m.id='mtTerms';
+  m.style.cssText='position:fixed;inset:0;z-index:99998;background:rgba(4,8,20,.75);display:flex;align-items:center;justify-content:center;padding:18px';
+  m.innerHTML='<div style="width:100%;max-width:380px;max-height:82vh;display:flex;flex-direction:column;background:linear-gradient(160deg,rgba(22,28,48,.98),rgba(14,18,34,.98));border:1px solid rgba(79,139,255,.35);border-radius:16px;padding:18px;color:#dbe6ff;box-shadow:0 18px 50px rgba(0,0,0,.55)">'
+   +'<div style="font-size:16px;font-weight:600;margin-bottom:10px">使用条款与免责声明</div>'
+   +'<div style="flex:1;overflow:auto;font-size:13px;line-height:1.75;color:#b9c8e4;-webkit-overflow-scrolling:touch">'+TERMS_TEXT+'</div>'
+   +'<div style="display:flex;gap:10px;margin-top:14px">'
+   +'<button id="mtTermsNo" style="flex:1;height:42px;border-radius:12px;border:1px solid rgba(120,140,190,.35);background:transparent;color:#9fb0d0;font-size:15px">不同意</button>'
+   +'<button id="mtTermsYes" style="flex:1;height:42px;border-radius:12px;border:0;background:linear-gradient(135deg,#4f8bff,#7a5cff);color:#fff;font-size:15px;font-weight:600">同意</button>'
+   +'</div></div>';
+  document.body.appendChild(m);
+  m.querySelector('#mtTermsNo').onclick=function(){ m.remove(); };
+  m.querySelector('#mtTermsYes').onclick=function(){
+    try{ localStorage.setItem('mt_terms_ok','1'); }catch(e){}
+    var ag=$('authAgree'); if(ag) ag.checked=true;
+    m.remove(); try{ if(onOk) onOk(); }catch(e){}
+  };
 }
 function appConfirm(msg,onOk){
   var old=document.getElementById('mtConfirm'); if(old) old.remove();
