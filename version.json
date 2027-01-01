@@ -1,10 +1,10 @@
 {
   "version": "5.2.32",
-  "url": "https://qweasd-lang.github.io/mtchat1/app.apk",
+  "url": "https://qweasd-lang.github.io/mtchat1/app.apk?v=5.2.32",
   "urls": {
-    "android": "https://qweasd-lang.github.io/mtchat1/app.apk",
+    "android": "https://qweasd-lang.github.io/mtchat1/app.apk?v=5.2.32",
     "windows": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.20/mtchat-windows-5.2.20-setup.exe",
     "linux": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.20/mtchat_5.2.20_amd64.deb"
   },
-  "notes": "• 检查更新改为先用 GitHub Pages 的 version.json（国内直连），jsDelivr 与 raw 作后备\n• 修复「已是最新版本」误报（之前 raw 被墙→jsDelivr 缓存旧版）"
+  "notes": "• 检查更新改为先用 GitHub Pages 的 version.json（国内直连），jsDelivr 与 raw 作后备\n• 修复「已是最新版本」误报（之前 raw 被墙→jsDelivr 缓存旧版）\n• 下载链接加 ?v=5.2.32 版本参数，避免拿到缓存的旧包"
 }
