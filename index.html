@@ -449,11 +449,12 @@ details.reasoning .rtxt{white-space:pre-wrap;margin-top:6px;line-height:1.6;colo
     </div>
     <input id="authPhone" type="tel" data-tp="k78" maxlength="11" inputmode="numeric" autocomplete="tel">
     <div class="auth-code-row" id="codeRow">
-      <input id="authCode" type="text" data-tp="k79" maxlength="4" inputmode="numeric">
+      <input id="authCode" type="text" data-tp="k79" maxlength="6" inputmode="numeric">
       <button id="authSend" type="button" data-t="k5"></button>
     </div>
     <div class="auth-pwd-row" id="pwdRow" style="display:none">
       <input id="authPwd" type="password" data-tp="k80" maxlength="32" autocomplete="current-password">
+      <div id="authForgot" style="text-align:right;font-size:12px;color:#7fb0ff;margin-top:8px;cursor:pointer">忘记密码？用邮箱找回 ›</div>
     </div>
     <button id="authSubmit" class="auth-btn" type="button" data-t="k6"></button>
     <p class="auth-hint" id="authHint" data-t="k7"></p>
@@ -775,7 +776,7 @@ setVH();
 
 /* ========== 状态 ========== */
 const STORAGE_KEY = 'mt_chats_v1';
-var APP_VERSION = '5.2.32';
+var APP_VERSION = '5.2.33';
 const APP_FALLBACK_URL = 'https://qweasd-lang.github.io/mtchat1/app.apk';
 let _updUrl = '';
 const UPDATE_SOURCES = ['https://qweasd-lang.github.io/mtchat1/version.json','https://cdn.jsdelivr.net/gh/qweasd-lang/mtchat1@main/version.json','https://raw.githubusercontent.com/qweasd-lang/mtchat1/main/version.json'];
@@ -1239,8 +1240,10 @@ function mePage(){
   const cfgOn=!!(apiKey||localStorage.getItem(CFG_KEY));
   const chatsN=Array.isArray(chats)?chats.length:0;
   const phone=localStorage.getItem('mt_auth_phone')||'';
-  const phoneMask=phone? phone.replace(/^(\d{3})\d+(\d{3})$/,'$1****$2') : '未绑定手机号';
-  const hasPwd=phone? (getUsers()[phone]?true:false) : false;
+  const _curMail=currentMail();
+  const phoneMask=_curMail? _curMail.replace(/^(.{2}).*(@.*)$/,'$1***$2') : '未绑定邮箱';
+  const _eu=getEmailUsers();
+  const hasPwd=_curMail? !!(_eu[_curMail]&&_eu[_curMail].pwdHash) : false;
   const infoUnread=unreadInfoCount();
   return `<div class="welcome" style="justify-content:flex-start;padding-top:24px">
     <div class="me-head">
@@ -1254,7 +1257,7 @@ function mePage(){
           <div class="mi-ico">🔐</div>
           <div class="mi-main">
             <div class="mi-title">账号与安全</div>
-            <div class="mi-desc">手机号：${esc(phoneMask)}</div>
+            <div class="mi-desc">邮箱：${esc(phoneMask)}</div>
           </div>
           <div class="mi-arrow">›</div>
         </div>
@@ -1275,7 +1278,7 @@ function mePage(){
           <div class="mi-ico">🔑</div>
           <div class="mi-main">
             <div class="mi-title">设置密码</div>
-            <div class="mi-desc">${hasPwd?'已设置密码，点击可修改（需原密码）':'尚未设置密码，点击通过验证码注册（≥6 位）'}</div>
+            <div class="mi-desc">用邮箱验证码设置 / 重置登录密码</div>
           </div>
           <div class="mi-arrow">›</div>
         </div>
@@ -1329,7 +1332,7 @@ function mePage(){
 function bindMePage(){
   const acc=$('meAccount'); if(acc) acc.onclick=()=>tryRun(renderAccountPage,'renderAccountPage');
   const info=$('meInfo'); if(info) info.onclick=()=>tryRun(renderInfoPage,'renderInfoPage');
-  const sp=$('meSetPwd'); if(sp) sp.onclick=()=>tryRun(()=>{ openChpwd(); }, 'openChpwd');
+  const sp=$('meSetPwd'); if(sp) sp.onclick=()=>tryRun(accResetPwdFlow, 'accResetPwdFlow');
   const wx=$('meWx'); if(wx) wx.onclick=()=>tryRun(openWx,'openWx');
   const spon=$('meSponsor'); if(spon) spon.onclick=()=>tryRun(openSp,'openSp');
   const chk=$('meCheckUpd'); if(chk) chk.onclick=function(){ window._manualCheck = true; toast('正在检查更新…', 1200); try{ autoCheckUpdate(); }catch(e){} };
@@ -1338,9 +1341,10 @@ function bindMePage(){
 }
 
 function accountPage(){
-  const p=localStorage.getItem('mt_auth_phone')||'';
-  const masked=p? p.replace(/^(\d{3})\d+(\d{3})$/,'$1****$2') : '未绑定手机号';
-  const hasPwd=p? (getUsers()[p]?true:false) : false;
+  var mail=currentMail();
+  var masked=mail? mail.replace(/^(.{2}).*(@.*)$/,'$1***$2') : '未绑定';
+  var eu=getEmailUsers();
+  var hasPwd=!!(mail && eu[mail] && eu[mail].pwdHash);
   return `<div class="welcome" style="justify-content:flex-start;padding-top:18px">
     <div class="sub-page">
       <div class="sub-head">
@@ -1349,12 +1353,12 @@ function accountPage(){
       </div>
       <div class="sub-group">
         <div class="sub-item">
-          <div class="si-ico">📱</div>
+          <div class="si-ico">📧</div>
           <div class="si-main">
-            <div class="si-title">手机号</div>
-            <div class="si-desc">当前绑定的登录手机号</div>
+            <div class="si-title">当前邮箱</div>
+            <div class="si-desc">用于登录与找回密码</div>
           </div>
-          <div class="si-val">${esc(masked)}</div>
+          <div class="si-val" style="font-size:12px">${esc(masked)}</div>
         </div>
         <div class="sub-item">
           <div class="si-ico">🔑</div>
@@ -1366,14 +1370,6 @@ function accountPage(){
         </div>
       </div>
       <div class="sub-group" style="margin-top:12px">
-        <div class="sub-item">
-          <div class="si-ico">📧</div>
-          <div class="si-main">
-            <div class="si-title">当前邮箱</div>
-            <div class="si-desc">用于登录与找回密码</div>
-          </div>
-          <div class="si-val" style="font-size:12px">${(function(){try{var m=localStorage.getItem('mt_auth_mail')||'';if(m)return esc(m.replace(/^(.{2}).*(@.*)$/,'$1***$2'));}catch(e){}return '未绑定';})()}</div>
-        </div>
         <div class="sub-item" id="accBindMail">
           <div class="si-ico">📧</div>
           <div class="si-main">
@@ -1385,13 +1381,13 @@ function accountPage(){
         <div class="sub-item" id="accSetPwd">
           <div class="si-ico">🔐</div>
           <div class="si-main">
-            <div class="si-title">设置 / 重置密码</div>
+            <div class="si-title">邮箱找回密码</div>
             <div class="si-desc">用邮箱验证码重设登录密码</div>
           </div>
           <div class="si-val">›</div>
         </div>
       </div>
-      <div class="sub-tip">手机号仅展示前 3 位与后 3 位，中间以 **** 隐藏保护</div>
+      <div class="sub-tip">邮箱仅展示前 2 位，中间以 *** 隐藏保护</div>
     </div></div>`;
 }
 function bindAccountPage(){
@@ -1485,22 +1481,60 @@ function accBindMailFlow(){
     }).catch(function(){ toast('发送失败：网络不通（需开 VPN）',2800); });
   });
 }
-function accResetPwdFlow(){
-  var mail=localStorage.getItem('mt_auth_mail')||'';
-  if(!mail){ toast('请先绑定邮箱',2400); return; }
-  appConfirm('将验证码发送到 '+mail+'，确认发送吗？', function(){
+function mailResetFlow(defMail){
+  appPrompt('请输入要找回密码的邮箱', defMail||'', false, function(m0){
+    var mail=String(m0||'').trim().toLowerCase();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)){ toast('邮箱格式不正确',2200); return; }
+    var eu=getEmailUsers();
+    if(!eu[mail] || !eu[mail].pwdHash){ toast('该邮箱尚未设置密码，请直接用验证码登录',2800); return; }
+    toast('正在发送验证码…',1500);
     mailSendCode(mail).then(function(d){
       if(!d||!d.ok){ toast('发送失败：'+((d&&d.error)||'需开 VPN'),2800); return; }
-      appPrompt('请输入邮箱收到的 6 位验证码','',false,function(c0){
+      appPrompt('请输入 '+mail+' 收到的 6 位验证码','',false,function(c0){
         var code=String(c0||'').trim();
+        if(!/^\d{6}$/.test(code)){ toast('请输入 6 位验证码',2200); return; }
         mailVerifyCode(mail,code).then(function(v){
           if(!v||!v.ok){ toast((v&&v.error)||'验证码不正确',2600); return; }
           appPrompt('请输入新密码（至少 6 位）','',true,function(pw0){
             var pw=String(pw0||'');
             if(pw.length<6){ toast('密码至少 6 位',2200); return; }
-            hashPwd(mail,pw).then(function(h){
-              var eu=getEmailUsers(); eu[mail]=Object.assign({}, eu[mail]||{}, {pwdHash:h});
-              saveEmailUsers(eu); toast('密码已重置',2400);
+            appPrompt('请再次输入新密码','',true,function(pw1){
+              if(String(pw1||'')!==pw){ toast('两次输入不一致',2400); return; }
+              hashPwd(mail,pw).then(function(h){
+                var users=getEmailUsers();
+                users[mail]=Object.assign({}, users[mail]||{}, {pwdHash:h});
+                saveEmailUsers(users);
+                try{ localStorage.setItem('mt_auth_mail', mail); }catch(e){}
+                toast('密码已重置，请用新密码登录',2800);
+                try{ if(document.getElementById('accBack')) renderAccountPage(); }catch(e){}
+              });
+            });
+          });
+        });
+      });
+    }).catch(function(){ toast('发送失败：网络不通（需开 VPN）',2800); });
+  });
+}
+function accResetPwdFlow(){
+  var mail=currentMail();
+  if(!mail){ mailResetFlow(''); return; }
+  appConfirm('将验证码发送到 '+mail+'，确认发送吗？', function(){
+    mailSendCode(mail).then(function(d){
+      if(!d||!d.ok){ toast('发送失败：'+((d&&d.error)||'需开 VPN'),2800); return; }
+      appPrompt('请输入邮箱收到的 6 位验证码','',false,function(c0){
+        var code=String(c0||'').trim();
+        if(!/^\d{6}$/.test(code)){ toast('请输入 6 位验证码',2200); return; }
+        mailVerifyCode(mail,code).then(function(v){
+          if(!v||!v.ok){ toast((v&&v.error)||'验证码不正确',2600); return; }
+          appPrompt('请输入新密码（至少 6 位）','',true,function(pw0){
+            var pw=String(pw0||'');
+            if(pw.length<6){ toast('密码至少 6 位',2200); return; }
+            appPrompt('请再次输入新密码','',true,function(pw1){
+              if(String(pw1||'')!==pw){ toast('两次输入不一致',2400); return; }
+              hashPwd(mail,pw).then(function(h){
+                var eu=getEmailUsers(); eu[mail]=Object.assign({}, eu[mail]||{}, {pwdHash:h});
+                saveEmailUsers(eu); toast('密码已重置，请用新密码登录',2600);
+              });
             });
           });
         });
@@ -1699,6 +1733,7 @@ function bindAuth(){
       _authTimer=setInterval(()=>{ count--; if(count<=0){ clearInterval(_authTimer); _authTimer=null; sendBtn.innerText='获取验证码'; sendBtn.disabled=false; } else sendBtn.innerText=count+'s'; },1000);
     };
   }
+  var _fg=$('authForgot'); if(_fg) _fg.onclick=function(){ mailResetFlow((phone&&phone.value||'').trim()); };
   if(submit) submit.onclick=async()=>{
     const p=phone.value.trim();
     if(authMode!=='mail' && !/^1\d{10}$/.test(p)){ setErr('手机号格式错误'); phone.focus(); return; }
@@ -1730,7 +1765,7 @@ function bindAuth(){
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p)){ setErr('邮箱格式错误'); phone.focus(); return; }
       const pw=$('authPwd').value; if(!pw){ setErr('请输入密码'); $('authPwd').focus(); return; }
       const eu=getEmailUsers(); const u=eu[p];
-      if(!u||!u.pwdHash){ setErr('该邮箱尚未设置密码，请用验证码登录后到「账号与安全」设置'); return; }
+      if(!u||!u.pwdHash){ setErr('该邮箱尚未设置密码，请先用验证码登录，或点「忘记密码」找回'); return; }
       const h=await hashPwd(p,pw); if(h!==u.pwdHash){ setErr('密码错误'); $('authPwd').focus(); return; }
       setAuthed((u&&u.phone)||p); hideAuth(); initApp(); switchTab('msg');
     }
