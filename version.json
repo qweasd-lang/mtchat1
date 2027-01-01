@@ -1,10 +1,10 @@
 {
-  "version": "5.2.36",
-  "url": "https://qweasd-lang.github.io/mtchat1/app.apk?v=5.2.36",
+  "version": "5.2.37",
+  "url": "https://qweasd-lang.github.io/mtchat1/app.apk?v=5.2.37",
   "urls": {
-    "android": "https://qweasd-lang.github.io/mtchat1/app.apk?v=5.2.36",
+    "android": "https://qweasd-lang.github.io/mtchat1/app.apk?v=5.2.37",
     "windows": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.20/mtchat-windows-5.2.20-setup.exe",
     "linux": "https://github.com/qweasd-lang/mtchat1/releases/download/v5.2.20/mtchat_5.2.20_amd64.deb"
   },
-  "notes": "• 后台可实时封禁 / 解封用户（管理后台每行一键封禁，或输入用户 ID 封禁/解封）\n• 被封用户打开 App 即显示红色「账号已被封禁」全屏提示，无法关闭、无法操作\n• App 每 10 秒向服务器校验一次封禁状态（需开 VPN 才能实时生效）"
+  "notes": "• 修复后台「解封」按钮参数写错（原来发 ?ban=0 被当成封禁），改为 ?unban=1\n• 解封后 App 每 10 秒校验一次，服务端说未封禁会自动移除全屏封禁提示并恢复正常"
 }
