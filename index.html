@@ -775,10 +775,10 @@ setVH();
 
 /* ========== 状态 ========== */
 const STORAGE_KEY = 'mt_chats_v1';
-var APP_VERSION = '5.2.31';
+var APP_VERSION = '5.2.32';
 const APP_FALLBACK_URL = 'https://qweasd-lang.github.io/mtchat1/app.apk';
 let _updUrl = '';
-const UPDATE_SOURCES = ['https://raw.githubusercontent.com/qweasd-lang/mtchat1/main/version.json','https://cdn.jsdelivr.net/gh/qweasd-lang/mtchat1@main/version.json'];
+const UPDATE_SOURCES = ['https://qweasd-lang.github.io/mtchat1/version.json','https://cdn.jsdelivr.net/gh/qweasd-lang/mtchat1@main/version.json','https://raw.githubusercontent.com/qweasd-lang/mtchat1/main/version.json'];
 function _vcmp(a,b){ a=String(a||'0').split('.'); b=String(b||'0').split('.'); for(var i=0;i<Math.max(a.length,b.length);i++){ var x=parseInt(a[i]||'0',10), y=parseInt(b[i]||'0',10); if(x>y) return 1; if(x<y) return -1; } return 0; }
 function _plat(){
   var ua=(navigator.userAgent||'').toLowerCase();
